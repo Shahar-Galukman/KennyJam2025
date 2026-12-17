@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>חדר הכתיבה – בר כוכבא</title>
+<meta name="claude:search" content="A mobile-first script editor for writing a video game's screenplay in Hebrew, laid out like a word-processor page. Writers add scenes, characters, dialogue lines, stage directions, game events and branching player choices, with autosave, undo, search, a tap-through play-test mode, and export to JSON or plain text. Similar to a screenwriting app or a visual-novel dialogue editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e8e2d5,#121416);--paper:light-dark(#fff,#1c2024);--ink:light-dark(#1b1916,#ece8e1);
+--muted:light-dark(#6d665b,#9c968c);--line:light-dark(#ddd6c8,#2e343a);
+--brand:light-dark(#0d4f5e,#0d4f5e);--brand2:light-dark(#e3eff1,#16343b);--acc:light-dark(#b8611f,#e59049);
+--note:light-dark(#fff6c9,#3a3417);--ev:light-dark(#eef1ff,#1f2540)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Assistant,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px;padding:0 14px;border-radius:10px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1,h2,h3{font-family:"Frank Ruhl Libre",Georgia,serif;line-height:1.1;margin:0}
+#top{position:sticky;top:0;z-index:20;background:var(--brand);color:#fff;display:flex;align-items:center;gap:6px;padding:6px 8px;min-height:58px}
+#top .ttl{flex:1;display:flex;flex-direction:column;justify-content:center;padding-inline:4px}
+#top .ttl small{opacity:.75;font-size:13px}
+#top .ttl input{background:transparent;border:0;color:#fff;font:700 19px/1.2 "Frank Ruhl Libre",serif;padding:4px 0;width:100%;border-bottom:1px dashed rgba(255,255,255,.35)}
+#top .ttl b{font:700 21px/1.15 "Frank Ruhl Libre",serif}
+#top button{color:#fff;font-weight:600}
+#top .ib{width:44px;padding:0;font-size:22px}
+#st{font-size:13px;opacity:.85;white-space:nowrap;padding-inline:4px}
+#st.err{opacity:1;color:#ffd2b8;font-weight:700}
+#banner{background:var(--acc);color:#fff;font-size:14px;padding:8px 14px;text-align:center}
+main{max-width:860px;margin:0 auto;padding:16px 12px 40px}
+.btn{background:var(--brand);color:#fff;font-weight:700}
+.btn2{background:var(--paper);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.muted{color:var(--muted);font-size:14px}
+/* home */
+.hero{display:flex;gap:16px;align-items:center;margin:8px 0 18px}
+.hero svg{width:84px;height:84px;flex:none}
+.hero h1{font-size:34px}
+.list{display:grid;gap:10px;margin-top:14px}
+.proj{display:flex;align-items:center;gap:10px;text-align:start;width:100%;padding:14px 16px;min-height:72px}
+.proj h3{font-size:21px}
+.proj .grow{flex:1}
+/* project */
+.sec{margin-top:22px}
+.sec h2{font-size:24px;margin-bottom:10px}
+.scn{display:flex;align-items:stretch;background:var(--paper);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.scn .open{flex:1;text-align:start;padding:10px 14px;border-radius:0;display:flex;gap:12px;align-items:center}
+.scn .num{font:700 20px "Frank Ruhl Libre",serif;color:var(--acc);width:28px;text-align:center;flex:none}
+.scn .meta{display:block;font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scn .mv{display:flex;flex-direction:column;border-inline-start:1px solid var(--line)}
+.scn .mv button{min-height:36px;width:44px;padding:0;border-radius:0;color:var(--muted)}
+.chr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+.chr input,.chr textarea{border:1px solid var(--line);border-radius:8px;background:transparent;padding:8px 10px;width:100%;font-size:16px}
+.chr textarea{grid-column:1/-1;resize:vertical;min-height:44px}
+.dot{width:36px;height:36px;border-radius:50%;background:var(--c);border:3px solid var(--paper);box-shadow:0 0 0 1px var(--line);padding:0;min-height:0}
+.sw{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}
+.sw button{width:30px;height:30px;min-height:30px;border-radius:50%;background:var(--c);padding:0}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--paper),0 0 0 5px var(--c)}
+.search{width:100%;border:1px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 14px;font-size:16px}
+.hit{display:block;width:100%;text-align:start;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.hit mark{background:light-dark(#ffe08a,#6b5410);color:inherit}
+.stats{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 0}
+.stats b{font:700 26px "Frank Ruhl Libre",serif;color:var(--brand);display:block;line-height:1}
+:root:not([data-theme=light]) .stats b{color:light-dark(var(--brand),#7ccbd8)}
+/* editor */
+#paper{background:var(--paper);border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 14px rgba(0,0,0,.08);padding:22px 18px 30vh;min-height:70vh;max-width:760px;margin:0 auto}
+.blk{position:relative;padding:4px 40px 4px 0;margin:2px 0;border-radius:8px}
+.blk.on{background:var(--brand2)}
+.blk textarea,.blk input{display:block;width:100%;border:0;background:transparent;resize:none;padding:4px 2px;font-size:17px;line-height:1.55;field-sizing:content;overflow:hidden}
+.blk textarea{min-height:1.55em}
+.blk textarea:focus,.blk input:focus{outline:none}
+.blk .more{position:absolute;inset-inline-start:0;top:2px;width:38px;min-height:38px;padding:0;color:var(--muted);font-size:20px}
+.t-head{margin-top:18px}
+.t-head textarea{font:700 18px/1.4 "Frank Ruhl Libre",serif;border-bottom:2px solid var(--line)}
+.t-act textarea{color:light-dark(#3e3a34,#c9c3b8)}
+.t-dlg{padding-inline-end:52px;margin-inline-start:8px;border-inline-start:3px solid var(--c,var(--line))}
+.t-dlg .spk{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.who{min-height:34px;padding:2px 12px;border-radius:999px;background:var(--c);color:#fff;font-weight:700;font-size:15px}
+.who.none{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.mood{flex:1;font-size:15px!important;color:var(--muted);font-style:italic;padding:2px!important;min-width:90px}
+.t-dlg textarea{padding-inline-start:6px}
+.lbl{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
+.t-ev{background:var(--ev)}
+.t-ev textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.t-note{background:var(--note)}
+.t-note textarea{font-size:15px}
+.t-ch{background:light-dark(#fdf1e6,#2c2117);padding-block:8px}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 6px;align-items:center;margin:4px 0}
+.opt .on{font-weight:700;color:var(--acc);width:20px;text-align:center}
+.opt input{border-bottom:1px solid var(--line)!important}
+.opt select{grid-column:2/3;font-size:15px;border:1px solid var(--line);border-radius:8px;background:var(--paper);padding:6px 8px;min-height:40px}
+.opt .x{grid-row:1;grid-column:3;width:40px;min-height:40px;padding:0;color:var(--muted);font-size:20px}
+.oadd{min-height:38px;color:var(--acc);font-weight:700;padding:0 8px}
+.empty{color:var(--muted);text-align:center;padding:30px 10px}
+#tools{position:fixed;inset-inline:0;bottom:0;z-index:30;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,0,0,.08);padding:6px 6px calc(6px + env(safe-area-inset-bottom));display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+#tools[hidden]{display:none}
+#tools button{flex:none;min-height:46px;padding:0 12px;font-weight:700;font-size:15px;border:1px solid var(--line);background:var(--bg)}
+#tools .u{background:transparent;border:0;font-size:20px;width:44px;padding:0}
+#tools .sep{width:1px;background:var(--line);flex:none;margin:6px 2px}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .bd{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+#sheet .box{position:relative;background:var(--paper);width:100%;max-width:620px;max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+#sheet h2{font-size:23px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.grid button{border:1px solid var(--line);background:var(--bg);font-weight:600;justify-content:center}
+.chip{display:flex;align-items:center;gap:8px;text-align:start}
+.chip i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
+.fld{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
+pre.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:40vh;overflow:auto;font-size:13px;white-space:pre-wrap;direction:ltr;text-align:left}
+pre.out.rtl{direction:rtl;text-align:right}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
+.seg button{flex:1;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+/* player */
+#player{position:fixed;inset:0;z-index:60;background:radial-gradient(ellipse at 50% 30%,#2f4a52,#0b1316 75%);color:#f3eee4;display:flex;flex-direction:column}
+#player[hidden]{display:none}
+#player .pt{display:flex;align-items:center;justify-content:space-between;padding:8px 10px}
+#player .pt button{color:#fff}
+#pstage{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:16px;gap:12px;cursor:pointer}
+#pcap{font:700 22px "Frank Ruhl Libre",serif;text-align:center;opacity:.9;margin-bottom:auto;padding-top:8vh}
+#pbox{background:rgba(10,14,16,.82);border:2px solid #c9a35c;border-radius:14px;padding:16px 18px;min-height:130px}
+#pbox .n{font-weight:700;font-size:18px;margin-bottom:4px}
+#pbox .n small{font-weight:400;font-style:italic;opacity:.75}
+#pbox .t{font-size:19px;white-space:pre-wrap}
+#pbox .t.nar{font-style:italic;opacity:.9}
+#pbox .tag{display:inline-block;font:13px ui-monospace,monospace;background:#c9a35c;color:#1b1916;border-radius:6px;padding:2px 8px}
+#pbox .hint{text-align:end;font-size:12px;opacity:.6;margin-top:6px}
+.pch{display:grid;gap:8px}
+.pch button{background:#c9a35c;color:#1b1916;font-weight:700;text-align:start;font-size:17px}
+@media(prefers-reduced-motion:no-preference){#sheet .box{animation:up .18s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}}}
+@media(min-width:700px){#paper{padding:40px 56px 30vh}main{padding-top:24px}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<div id="banner" hidden></div>
+<main id="app"><p class="muted" style="text-align:center;padding:40px 0">טוען את חדר הכתיבה…</p></main>
+<nav id="tools" hidden aria-label="סרגל כלים"></nav>
+<div id="sheet" hidden><div class="bd"></div><div class="box" role="dialog" aria-modal="true"></div></div>
+<div id="player" hidden><div class="pt"><button id="pclose">✕ סגור</button><span id="pscn" class="muted" style="color:#cfc7b8"></span></div><div id="pstage"><div id="pcap"></div><div id="pbox"></div></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-5);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const TYPES={
+ head:{n:'כותרת',ph:'מקום וזמן — למשל: מבצר ביתר, לילה'},
+ act:{n:'תיאור',ph:'מה קורה על המסך…'},
+ dlg:{n:'דיאלוג',ph:'מה הדמות אומרת…'},
+ ch:{n:'בחירה',ph:'מה השחקן יכול לבחור…'},
+ ev:{n:'אירוע',ph:'פקודה למשחק — למשל: music: battle'},
+ note:{n:'הערה',ph:'הערה לצוות (לא תופיע במשחק)'}};
+const COLORS=['#b03a2e','#1f6fb2','#7b3fa0','#a8701a','#2f7d52','#c2185b','#00838f','#5d4037'];
+const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:COLORS[0];
+const app=$('#app'),top=$('#top'),tools=$('#tools'),sheet=$('#sheet'),sbox=sheet.querySelector('.box');
+
+let db=null,uid=null,local=false,dl=null;
+const S={projects:[],p:null,scenes:{},sid:null,view:'home',cur:-1,q:''};
+
+/* ---------- storage ---------- */
+const LSK='bkx-local-v1';
+const lsGet=()=>{try{return JSON.parse(localStorage.getItem(LSK))||{projects:{},scenes:{}}}catch{return{projects:{},scenes:{}}}};
+const lsPut=o=>{try{localStorage.setItem(LSK,JSON.stringify(o))}catch{}};
+const strip=o=>{const {id,...d}=o;return clone(d)};
+const pcol=()=>db.collection('data/users/'+uid);
+const scol=pid=>db.doc('data/users/'+uid+'/'+pid).collection('scenes');
+const store={
+ async projects(){
+  if(local){const o=lsGet();return Object.entries(o.projects).map(([id,d])=>({...d,id}))}
+  const q=await pcol().get();return q.docs.filter(d=>d.exists).map(d=>({...clone(d.data()),id:d.id}))},
+ async scenes(pid){
+  if(local){const o=lsGet();return Object.entries(o.scenes[pid]||{}).map(([id,d])=>({...d,id}))}
+  const q=await scol(pid).get();return q.docs.filter(d=>d.exists).map(d=>({...clone(d.data()),id:d.id}))},
+ async putProject(p){
+  if(local){const o=lsGet();o.projects[p.id]=strip(p);lsPut(o);return}
+  await pcol().doc(p.id).set(strip(p))},
+ async putScene(pid,s){
+  if(local){const o=lsGet();(o.scenes[pid]??={})[s.id]=strip(s);lsPut(o);return}
+  await scol(pid).doc(s.id).set(strip(s))},
+ async delScene(pid,sid){
+  if(local){const o=lsGet();if(o.scenes[pid])delete o.scenes[pid][sid];lsPut(o);return}
+  await scol(pid).doc(sid).delete()},
+ async delProject(pid,sids){
+  if(local){const o=lsGet();delete o.projects[pid];delete o.scenes[pid];lsPut(o);return}
+  for(const s of sids)await scol(pid).doc(s).delete();
+  await pcol().doc(pid).delete()}
+};
+
+/* ---------- save queue: one write at a time per doc ---------- */
+const pend={},running={},timers={};let failed=0;
+function status(){
+ const st=$('#st');if(!st)return;
+ const busy=Object.keys(pend).length||Object.keys(running).length||Object.keys(timers).length;
+ st.className=failed?'err':'';
+ st.textContent=failed?'שגיאת שמירה ⟳':busy?'שומר…':(local?'נשמר במכשיר':'נשמר');
+}
+function queue(key,fn){pend[key]=fn;if(!running[key])run(key);status()}
+async function run(key){
+ running[key]=1;
+ while(pend[key]){
+  const f=pend[key];delete pend[key];
+  try{await f();failed=0}
+  catch(e){
+   if(e&&e.code==='quota_exceeded'){failed=1;toast('נגמר המקום לשמירה. מחקו תסריטים או סצנות ישנים.');break}
+   await new Promise(r=>setTimeout(r,1200+Math.random()*800));
+   try{await f();failed=0}catch{failed=1;if(!pend[key])pend[key]=f;break}
+  }
+ }
+ delete running[key];status();
+}
+function later(key,fn,ms=700){clearTimeout(timers[key]);timers[key]=setTimeout(()=>{delete timers[key];queue(key,fn)},ms);status()}
+function flush(){for(const k in timers){clearTimeout(timers[k]);delete timers[k]}}
+const saveProject=(p=S.p,ms)=>{p.updated=Date.now();const pp=p;later('p:'+pp.id,()=>store.putProject(pp),ms)};
+const saveScene=(s=scene(),ms)=>{if(!s)return;s.updated=Date.now();const pid=S.p.id;later('s:'+s.id,()=>store.putScene(pid,s),ms);if(S.p){S.p.updated=s.updated;saveProject(S.p,1500)}};
+const pendingFns={};
+function retryAll(){failed=0;for(const k of Object.keys(pend))run(k);if(S.p)saveProject(S.p,0);if(scene())saveScene(scene(),0);status()}
+addEventListener('pagehide',()=>{for(const k in timers){clearTimeout(timers[k]);delete timers[k]}if(scene())queue('s:'+S.sid,()=>store.putScene(S.p.id,scene()))});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene()&&timers['s:'+S.sid]){clearTimeout(timers['s:'+S.sid]);delete timers['s:'+S.sid];const s=scene(),pid=S.p.id;queue('s:'+s.id,()=>store.putScene(pid,s))}});
+
+/* ---------- helpers ---------- */
+const scene=()=>S.sid?S.scenes[S.sid]:null;
+const order=()=>{const o=(S.p?.order||[]).filter(id=>S.scenes[id]);for(const id in S.scenes)if(!o.includes(id))o.push(id);return o};
+const chars=()=>S.p?.chars||[];
+const charById=id=>chars().find(c=>c.id===id);
+const words=t=>(String(t||'').match(/\S+/g)||[]).length;
+const sceneWords=s=>(s.blocks||[]).reduce((n,b)=>n+(b.t==='note'?0:words(b.text)+(b.opts||[]).reduce((m,o)=>m+words(o.text),0)),0);
+const fmtDate=t=>t?new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'short',year:'numeric'}):'';
+const preview=s=>{const b=(s.blocks||[]).find(b=>b.text&&b.t!=='head')||(s.blocks||[]).find(b=>b.text);return b?b.text.slice(0,80):'סצנה ריקה'};
+function toast(msg){const b=$('#banner');b.textContent=msg;b.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{b.hidden=local?false:true;if(local)b.textContent=LOCALMSG},5000)}
+const LOCALMSG='השמירה בענן לא זמינה כרגע — הכתיבה נשמרת רק בדפדפן הזה. ייצאו גיבוי מדי פעם.';
+
+/* ---------- sheet & dialogs ---------- */
+let sheetClose=null;
+function openSheet(html,onClose){sbox.innerHTML=html;sheet.hidden=false;sheetClose=onClose||null;return sbox}
+function closeSheet(){if(sheet.hidden)return;sheet.hidden=true;sbox.innerHTML='';const f=sheetClose;sheetClose=null;f&&f()}
+sheet.querySelector('.bd').addEventListener('click',closeSheet);
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(!$('#player').hidden)stopPlay();else closeSheet()}});
+function ask(title,body,yes='מחק',danger=true){
+ return new Promise(res=>{
+  const b=openSheet(`<h2>${esc(title)}</h2><p>${esc(body)}</p><div class="row"><button class="btn" id="dy" style="${danger?'background:#a3341f':''}">${esc(yes)}</button><button class="btn2" id="dn">ביטול</button></div>`,()=>res(false));
+  b.querySelector('#dy').onclick=()=>{sheetClose=null;closeSheet();res(true)};
+  b.querySelector('#dn').onclick=closeSheet;
+ })}
+function promptText(title,value='',ph=''){
+ return new Promise(res=>{
+  const b=openSheet(`<h2>${esc(title)}</h2><form id="pf"><input class="fld" id="pv" value="${esc(value)}" placeholder="${esc(ph)}" autocomplete="off"><div class="row" style="margin-top:12px"><button class="btn" type="submit">אישור</button><button class="btn2" type="button" id="pn">ביטול</button></div></form>`,()=>res(null));
+  const i=b.querySelector('#pv');setTimeout(()=>{i.focus();i.select()},50);
+  b.querySelector('#pf').onsubmit=e=>{e.preventDefault();const v=i.value.trim();sheetClose=null;closeSheet();res(v||null)};
+  b.querySelector('#pn').onclick=closeSheet;
+ })}
+
+/* ---------- header ---------- */
+function header(){
+ tools.hidden=S.view!=='edit';
+ if(S.view==='home'){
+  top.innerHTML=`<div class="ttl"><b>חדר הכתיבה</b><small>תסריטים למשחק בר כוכבא</small></div><span id="st"></span>`;
+ }else if(S.view==='proj'){
+  top.innerHTML=`<button class="ib" id="hb" aria-label="חזרה לכל התסריטים">→</button><div class="ttl"><small>תסריט</small><input id="ptitle" value="${esc(S.p.title)}" aria-label="שם התסריט"></div><span id="st"></span><button class="ib" id="hplay" aria-label="הרצת התסריט">▶</button>`;
+  $('#hb').onclick=()=>goHome();
+  $('#ptitle').oninput=e=>{S.p.title=e.target.value;saveProject()};
+  $('#hplay').onclick=()=>{const o=order();if(o.length)play(o[0])};
+ }else{
+  const o=order(),n=o.indexOf(S.sid)+1;
+  top.innerHTML=`<button class="ib" id="hb" aria-label="חזרה לרשימת הסצנות">→</button><div class="ttl"><small>סצנה ${n} מתוך ${o.length} · ${esc(S.p.title)}</small><input id="stitle" value="${esc(scene().title)}" aria-label="שם הסצנה"></div><span id="st"></span><button class="ib" id="hplay" aria-label="הרצת הסצנה">▶</button><button class="ib" id="hmenu" aria-label="עוד">⋮</button>`;
+  $('#hb').onclick=()=>openProject(S.p.id);
+  $('#stitle').oninput=e=>{scene().title=e.target.value;saveScene()};
+  $('#hplay').onclick=()=>play(S.sid,Math.max(0,S.cur));
+  $('#hmenu').onclick=sceneMenu;
+ }
+ $('#st').onclick=()=>{if(failed)retryAll()};
+ status();
+}
+
+/* ---------- home ---------- */
+const COIN=`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47" fill="#b8862f"/><circle cx="50" cy="50" r="40" fill="none" stroke="#7a5518" stroke-width="2" stroke-dasharray="3 3"/><g fill="#6b4813"><rect x="24" y="36" width="52" height="5"/><path d="M22 36 50 22 78 36z"/><rect x="28" y="42" width="4" height="34"/><rect x="38" y="42" width="4" height="34"/><rect x="58" y="42" width="4" height="34"/><rect x="68" y="42" width="4" height="34"/><rect x="45" y="50" width="10" height="16" rx="2"/><rect x="22" y="76" width="56" height="4"/></g></svg>`;
+function goHome(){S.view='home';S.p=null;S.sid=null;S.scenes={};header();renderHome();scrollTo(0,0)}
+function renderHome(){
+ const ps=[...S.projects].sort((a,b)=>(b.updated||0)-(a.updated||0));
+ app.innerHTML=`<div class="hero">${COIN}<div><h1>תסריטי המשחק</h1><p class="muted" style="margin:6px 0 0">כל סצנה, דמות ובחירה — נשמרים אוטומטית תוך כדי כתיבה.</p></div></div>
+ <div class="row"><button class="btn" id="np">+ תסריט חדש</button><button class="btn2" id="imp">ייבוא</button>${ps.length?'':'<button class="btn2" id="smp">פתח תסריט לדוגמה</button>'}</div>
+ <div class="list">${ps.map(p=>`<div class="card proj" style="padding:0"><button class="proj" data-p="${esc(p.id)}"><div class="grow"><h3>${esc(p.title||'ללא שם')}</h3><span class="muted">${(p.order||[]).length} סצנות · ${(p.chars||[]).length} דמויות · עודכן ${fmtDate(p.updated)}</span></div><span aria-hidden="true" style="font-size:22px;color:var(--muted)">←</span></button></div>`).join('')||'<p class="empty">עוד אין תסריטים. התחילו תסריט חדש, או פתחו את הדוגמה כדי לראות איך זה עובד.</p>'}</div>`;
+ app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openProject(b.dataset.p));
+ $('#np').onclick=async()=>{const t=await promptText('שם התסריט החדש','','למשל: פרק 1 — המרד');if(!t)return;
+  const s={id:rid(),title:'סצנה 1',blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};
+  const p={id:rid(),title:t,created:Date.now(),updated:Date.now(),chars:[],order:[s.id]};
+  S.projects.push(p);queue('p:'+p.id,()=>store.putProject(p));queue('s:'+s.id,()=>store.putScene(p.id,s));
+  S.p=p;S.scenes={[s.id]:s};openScene(s.id)};
+ $('#imp').onclick=importSheet;
+ const sm=$('#smp');if(sm)sm.onclick=()=>importData(SAMPLE,true);
+}
+
+/* ---------- project ---------- */
+async function openProject(pid){
+ flush();
+ const p=S.projects.find(x=>x.id===pid);if(!p)return goHome();
+ if(S.p?.id!==pid||!Object.keys(S.scenes).length){
+  S.p=p;S.view='proj';header();app.innerHTML='<p class="empty">טוען סצנות…</p>';
+  try{const ss=await store.scenes(pid);S.scenes={};ss.forEach(s=>{s.blocks=Array.isArray(s.blocks)?s.blocks:[];S.scenes[s.id]=s})}
+  catch(e){app.innerHTML=`<p class="empty">לא הצלחנו לטעון את הסצנות. <button class="btn2" id="rt">נסו שוב</button></p>`;$('#rt').onclick=()=>{S.scenes={};openProject(pid)};return}
+ }
+ S.p=p;S.sid=null;S.view='proj';S.cur=-1;header();renderProject();scrollTo(0,0);
+}
+function renderProject(){
+ const o=order(),tot=o.reduce((n,id)=>n+sceneWords(S.scenes[id]),0);
+ const lines=o.reduce((n,id)=>n+S.scenes[id].blocks.filter(b=>b.t==='dlg').length,0);
+ app.innerHTML=`<div class="stats"><span><b>${o.length}</b><span class="muted">סצנות</span></span><span><b>${lines}</b><span class="muted">שורות דיאלוג</span></span><span><b>${tot.toLocaleString('he-IL')}</b><span class="muted">מילים</span></span></div>
+ <div class="row" style="margin-top:14px"><button class="btn" id="ns">+ סצנה חדשה</button><button class="btn2" id="ex">ייצוא</button><button class="btn2" id="pd">מחיקת התסריט</button></div>
+ <div class="sec"><input class="search" id="q" type="search" placeholder="חיפוש בכל התסריט…" value="${esc(S.q)}" aria-label="חיפוש"><div id="hits" class="list"></div></div>
+ <div class="sec"><h2>סצנות</h2><div class="list" id="scns">${o.map((id,i)=>{const s=S.scenes[id];return `<div class="scn"><button class="open" data-s="${esc(id)}"><span class="num">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(s.title||'ללא שם')}</b><span class="meta">${esc(preview(s))}</span><span class="meta">${sceneWords(s)} מילים</span></span></button><div class="mv"><button data-up="${i}" aria-label="הזזה למעלה" ${i?'':'disabled'}>▲</button><button data-dn="${i}" aria-label="הזזה למטה" ${i<o.length-1?'':'disabled'}>▼</button></div></div>`}).join('')||'<p class="empty">אין סצנות עדיין.</p>'}</div></div>
+ <div class="sec"><h2>דמויות</h2><p class="muted" style="margin-top:-4px">צבע הדמות מסמן את השורות שלה בעורך.</p><div class="list" id="chs"></div><button class="btn2" id="nc" style="margin-top:10px">+ דמות חדשה</button></div>`;
+ renderChars();renderHits();
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openScene(b.dataset.s));
+ app.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1,oo=order();[oo[i],oo[j]]=[oo[j],oo[i]];S.p.order=oo;saveProject();renderProject()});
+ $('#ns').onclick=()=>{const s={id:rid(),title:'סצנה '+(order().length+1),blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};S.scenes[s.id]=s;S.p.order=[...order()];if(!S.p.order.includes(s.id))S.p.order.push(s.id);saveProject(S.p,0);saveScene(s,0);openScene(s.id)};
+ $('#ex').onclick=exportSheet;
+ $('#pd').onclick=async()=>{if(!await ask('למחוק את כל התסריט?',`"${S.p.title}" וכל ${order().length} הסצנות שלו יימחקו לצמיתות. כדאי לייצא גיבוי קודם.`))return;
+  const p=S.p,ids=Object.keys(S.scenes);S.projects=S.projects.filter(x=>x.id!==p.id);flush();
+  queue('del:'+p.id,()=>store.delProject(p.id,ids));goHome()};
+ $('#q').oninput=e=>{S.q=e.target.value;renderHits()};
+ $('#nc').onclick=()=>{const c={id:rid(),name:'',color:COLORS[chars().length%COLORS.length],notes:''};S.p.chars=[...chars(),c];saveProject();renderChars();const ins=app.querySelectorAll('#chs .chr input');ins[ins.length-1]?.focus()};
+}
+function renderHits(){
+ const h=$('#hits'),q=S.q.trim();if(!h)return;
+ if(q.length<2){h.innerHTML='';return}
+ const re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'),out=[];
+ order().forEach((id,si)=>S.scenes[id].blocks.forEach((b,bi)=>{const txt=[b.text,b.mood,...(b.opts||[]).map(o=>o.text)].filter(Boolean).join(' · ');const m=txt.match(re);if(m&&out.length<40){const st=Math.max(0,m.index-30);out.push({id,bi,si,pre:txt.slice(st,m.index),hit:m[0],post:txt.slice(m.index+m[0].length,m.index+m[0].length+50),who:charById(b.who)?.name})}}));
+ h.innerHTML=out.length?out.map((r,k)=>`<button class="hit" data-k="${k}"><span class="muted">סצנה ${r.si+1}${r.who?' · '+esc(r.who):''}</span><br>…${esc(r.pre)}<mark>${esc(r.hit)}</mark>${esc(r.post)}</button>`).join(''):'<p class="muted">לא נמצא.</p>';
+ h.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const r=out[+b.dataset.k];openScene(r.id,r.bi)});
+}
+function renderChars(){
+ const el=$('#chs');if(!el)return;
+ el.innerHTML=chars().map((c,i)=>`<div class="chr" data-c="${i}" style="--c:${okColor(c.color)}"><span class="dot" aria-hidden="true"></span><input data-f="name" value="${esc(c.name)}" placeholder="שם הדמות" aria-label="שם הדמות"><button data-del="${i}" aria-label="מחיקת דמות" style="width:44px;padding:0;color:var(--muted);font-size:20px">✕</button><div class="sw">${COLORS.map(col=>`<button data-col="${col}" style="--c:${col}" aria-label="צבע" aria-pressed="${col===c.color}"></button>`).join('')}</div><textarea data-f="notes" rows="1" placeholder="מי הדמות? אופי, מטרה, סגנון דיבור…" aria-label="תיאור הדמות">${esc(c.notes||'')}</textarea></div>`).join('')||'<p class="muted">אין דמויות עדיין. הוסיפו את בר כוכבא, רבי עקיבא, הלוחמים…</p>';
+ el.querySelectorAll('.chr').forEach(r=>{const c=chars()[+r.dataset.c];
+  r.querySelectorAll('[data-f]').forEach(i=>i.oninput=()=>{c[i.dataset.f]=i.value;saveProject()});
+  r.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>{c.color=b.dataset.col;saveProject();renderChars()});
+  r.querySelector('[data-del]').onclick=async()=>{const used=Object.values(S.scenes).reduce((n,s)=>n+s.blocks.filter(b=>b.who===c.id).length,0);
+   if(!await ask('למחוק את הדמות?',used?`ל"${c.name}" יש ${used} שורות דיאלוג. השורות יישארו, בלי שם דובר.`:`"${c.name||'ללא שם'}" תימחק מרשימת הדמויות.`))return;
+   S.p.chars=chars().filter(x=>x!==c);saveProject();renderChars()};
+ });
+}
+
+/* ---------- editor ---------- */
+let hist=[],hi=0,typingT=null;
+function openScene(sid,focusIdx){
+ flush();
+ S.sid=sid;S.view='edit';S.cur=-1;const s=scene();if(!s)return openProject(S.p.id);
+ if(!s.blocks.length)s.blocks.push({id:rid(),t:'head',text:''});
+ hist=[JSON.stringify(s.blocks)];hi=0;
+ header();
+ app.innerHTML=`<div id="paper"></div>`;
+ renderTools();renderBlocks();scrollTo(0,0);
+ if(focusIdx!=null)setTimeout(()=>focusBlock(focusIdx),60);
+}
+function commit(){const j=JSON.stringify(scene().blocks);if(j!==hist[hi]){hist=hist.slice(0,hi+1);hist.push(j);if(hist.length>150)hist.shift();hi=hist.length-1}}
+function undo(d){clearTimeout(typingT);commit();const n=hi+d;if(n<0||n>=hist.length)return;hi=n;scene().blocks=JSON.parse(hist[hi]);saveScene();renderBlocks();if(S.cur>=scene().blocks.length)S.cur=scene().blocks.length-1;focusBlock(S.cur)}
+function sceneOpts(sel){return `<option value="">→ המשך בסצנה</option>`+order().map((id,i)=>`<option value="${esc(id)}" ${sel===id?'selected':''}>→ ${i+1}. ${esc(S.scenes[id].title||'ללא שם')}</option>`).join('')+`<option value="END" ${sel==='END'?'selected':''}>→ סוף המשחק</option>`}
+function blockHTML(b,i){
+ const t=TYPES[b.t]||TYPES.act;let inner='';
+ if(b.t==='dlg'){const c=charById(b.who);
+  inner=`<div class="spk"><button class="who ${c?'':'none'}" data-act="who">${esc(c?(c.name||'ללא שם'):'בחרו דמות')}</button><input class="mood" data-f="mood" placeholder="(הבעה / טון)" value="${esc(b.mood||'')}" aria-label="הבעה"></div><textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="שורת דיאלוג">${esc(b.text)}</textarea>`;
+  return `<div class="blk t-dlg ${i===S.cur?'on':''}" data-i="${i}" style="--c:${c?okColor(c.color):'var(--line)'}">${inner}<button class="more" data-act="more" aria-label="אפשרויות שורה">⋯</button></div>`}
+ if(b.t==='ch'){
+  inner=`<span class="lbl">בחירת שחקן</span>`+(b.opts||[]).map((o,j)=>`<div class="opt" data-j="${j}"><span class="on">${j+1}</span><input data-f="otext" value="${esc(o.text)}" placeholder="${t.ph}" aria-label="אפשרות ${j+1}" enterkeyhint="next"><button class="x" data-act="odel" aria-label="מחיקת אפשרות">×</button><select data-f="goto" aria-label="לאן מובילה">${sceneOpts(o.goto)}</select></div>`).join('')+`<button class="oadd" data-act="oadd">+ אפשרות</button>`;
+ }else inner=`${b.t==='ev'?'<span class="lbl">אירוע במשחק</span>':b.t==='note'?'<span class="lbl">הערה לצוות</span>':''}<textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="${t.n}" ${b.t==='ev'?'dir="auto"':''}>${esc(b.text)}</textarea>`;
+ return `<div class="blk t-${b.t} ${i===S.cur?'on':''}" data-i="${i}">${inner}<button class="more" data-act="more" aria-label="אפשרויות שורה">⋯</button></div>`;
+}
+const paper=()=>$('#paper');
+function autosize(el){if(el.tagName!=='TEXTAREA'||CSS.supports('field-sizing','content'))return;el.style.height='auto';el.style.height=el.scrollHeight+'px'}
+function renderBlocks(){const p=paper();if(!p)return;p.innerHTML=scene().blocks.map(blockHTML).join('');p.querySelectorAll('textarea').forEach(autosize)}
+function rerenderBlock(i){const el=paper()?.querySelector(`[data-i="${i}"]`);if(!el)return;el.outerHTML=blockHTML(scene().blocks[i],i);paper().querySelectorAll(`[data-i="${i}"] textarea`).forEach(autosize)}
+function focusBlock(i,start){
+ const el=paper()?.querySelector(`[data-i="${i}"]`);if(!el)return;
+ const f=el.querySelector('textarea,input[data-f=otext]');if(!f)return;
+ f.focus({preventScroll:true});const n=start?0:f.value.length;try{f.setSelectionRange(n,n)}catch{}
+ el.scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+}
+function setCur(i){if(S.cur===i)return;paper()?.querySelector('.blk.on')?.classList.remove('on');S.cur=i;paper()?.querySelector(`[data-i="${i}"]`)?.classList.add('on')}
+function guessSpeaker(pos){
+ const bl=scene().blocks,prev=[];
+ for(let k=pos;k>=0&&prev.length<2;k--)if(bl[k]?.t==='dlg')prev.push(bl[k].who);
+ if(prev.length===2&&prev[0]!==prev[1])return prev[1];
+ return prev[0]||'';
+}
+function newBlock(t,pos,text=''){
+ const b={id:rid(),t,text};
+ if(t==='dlg'){b.who=guessSpeaker(pos);b.mood=''}
+ if(t==='ch'){b.opts=[{text:'',goto:''},{text:'',goto:''}];delete b.text}
+ return b;
+}
+const isEmpty=b=>b.t==='ch'?!(b.opts||[]).some(o=>o.text):!b.text;
+function addBlock(t){
+ commit();const bl=scene().blocks;let i=S.cur;
+ if(i<0||i>=bl.length)i=bl.length-1;
+ const cur=bl[i];
+ if(cur&&isEmpty(cur)&&cur.t!==t){convert(i,t);return}
+ const b=newBlock(t,i);bl.splice(i+1,0,b);S.cur=i+1;commit();saveScene();renderBlocks();focusBlock(i+1);
+}
+function convert(i,t){
+ const b=scene().blocks[i];if(b.t===t)return;
+ if(t==='ch'){b.opts=[{text:b.text||'',goto:''},{text:'',goto:''}];delete b.text}
+ else if(b.t==='ch'){b.text=(b.opts||[]).map(o=>o.text).filter(Boolean).join(' / ');delete b.opts}
+ if(t==='dlg'&&b.who==null){b.who=guessSpeaker(i-1);b.mood=''}
+ b.t=t;commit();saveScene();rerenderBlock(i);focusBlock(i);
+}
+function nextType(t){return t==='head'?'act':t==='ch'?'act':t}
+function renderTools(){
+ tools.innerHTML=`<button class="u" data-u="-1" aria-label="ביטול פעולה">↶</button><button class="u" data-u="1" aria-label="חזרה על פעולה">↷</button><span class="sep"></span>`+['dlg','act','head','ch','ev','note'].map(t=>`<button data-t="${t}">${TYPES[t].n}</button>`).join('');
+ tools.querySelectorAll('button').forEach(b=>{
+  b.addEventListener('pointerdown',e=>e.preventDefault());
+  b.onclick=()=>{if(b.dataset.u)undo(+b.dataset.u);else addBlock(b.dataset.t)};
+ });
+}
+/* editor events (delegated, bound once) */
+app.addEventListener('focusin',e=>{const el=e.target.closest?.('.blk');if(el&&S.view==='edit')setCur(+el.dataset.i)});
+app.addEventListener('input',e=>{
+ if(S.view!=='edit')return;
+ const el=e.target,blk=el.closest('.blk');if(!blk)return;
+ const i=+blk.dataset.i,b=scene().blocks[i],f=el.dataset.f;if(!b||!f)return;
+ if(f==='otext'||f==='goto'){const j=+el.closest('.opt').dataset.j;b.opts[j][f==='otext'?'text':'goto']=el.value}
+ else if(f==='text'&&el.value.includes('\n')){
+  const parts=el.value.split(/\r?\n/);b.text=parts[0];commit();
+  let at=i;for(const p of parts.slice(1)){const nb=newBlock(nextType(b.t),at,p);if(nb.t==='ch')continue;scene().blocks.splice(at+1,0,nb);at++}
+  S.cur=at;commit();saveScene();renderBlocks();focusBlock(at,false);return;
+ }else b[f]=el.value;
+ autosize(el);saveScene();clearTimeout(typingT);typingT=setTimeout(commit,900);
+});
+app.addEventListener('change',e=>{if(S.view==='edit'&&e.target.dataset.f==='goto')commit()});
+app.addEventListener('keydown',e=>{
+ if(S.view!=='edit')return;
+ const el=e.target,blk=el.closest?.('.blk');if(!blk)return;
+ const i=+blk.dataset.i,b=scene().blocks[i];
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();undo(e.shiftKey?1:-1);return}
+ if(el.dataset.f==='otext'&&e.key==='Enter'){e.preventDefault();const j=+el.closest('.opt').dataset.j;b.opts.splice(j+1,0,{text:'',goto:''});commit();saveScene();rerenderBlock(i);paper().querySelectorAll(`[data-i="${i}"] input[data-f=otext]`)[j+1]?.focus();return}
+ if(el.dataset.f==='mood'&&e.key==='Enter'){e.preventDefault();blk.querySelector('textarea')?.focus();return}
+ if(el.dataset.f==='text'&&e.key==='Backspace'&&!el.value&&scene().blocks.length>1){e.preventDefault();commit();scene().blocks.splice(i,1);S.cur=Math.max(0,i-1);commit();saveScene();renderBlocks();focusBlock(S.cur);return}
+});
+app.addEventListener('click',e=>{
+ if(S.view!=='edit')return;
+ const a=e.target.closest('[data-act]');if(!a)return;
+ const i=+a.closest('.blk').dataset.i,b=scene().blocks[i];setCur(i);
+ if(a.dataset.act==='who')speakerSheet(i);
+ if(a.dataset.act==='more')blockMenu(i);
+ if(a.dataset.act==='oadd'){b.opts.push({text:'',goto:''});commit();saveScene();rerenderBlock(i);const ins=paper().querySelectorAll(`[data-i="${i}"] input[data-f=otext]`);ins[ins.length-1]?.focus()}
+ if(a.dataset.act==='odel'){const j=+a.closest('.opt').dataset.j;b.opts.splice(j,1);if(!b.opts.length)b.opts.push({text:'',goto:''});commit();saveScene();rerenderBlock(i)}
+});
+function speakerSheet(i){
+ const b=scene().blocks[i];
+ const box=openSheet(`<h2>מי מדבר?</h2><div class="grid">${chars().map(c=>`<button class="chip" data-c="${esc(c.id)}" style="--c:${okColor(c.color)}" aria-pressed="${b.who===c.id}"><i></i>${esc(c.name||'ללא שם')}</button>`).join('')}</div>
+ <form id="ncf" class="row" style="margin-top:14px"><input class="fld" id="ncn" placeholder="דמות חדשה — שם" style="flex:1" autocomplete="off"><button class="btn" type="submit">הוספה</button></form>`);
+ const pick=id=>{b.who=id;commit();saveScene();closeSheet();rerenderBlock(i);focusBlock(i)};
+ box.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>pick(x.dataset.c));
+ box.querySelector('#ncf').onsubmit=e=>{e.preventDefault();const n=box.querySelector('#ncn').value.trim();if(!n)return;const c={id:rid(),name:n,color:COLORS[chars().length%COLORS.length],notes:''};S.p.chars=[...chars(),c];saveProject();pick(c.id)};
+ if(!chars().length)setTimeout(()=>box.querySelector('#ncn').focus(),60);
+}
+function blockMenu(i){
+ const bl=scene().blocks,b=bl[i];
+ const box=openSheet(`<h2>${TYPES[b.t].n}</h2><p class="muted" style="margin:-6px 0 8px">שינוי סוג השורה</p><div class="grid">${Object.keys(TYPES).map(t=>`<button data-t="${t}" aria-pressed="${t===b.t}" ${t===b.t?'disabled':''}>${TYPES[t].n}</button>`).join('')}</div>
+ <div class="grid" style="margin-top:14px"><button data-m="up" ${i?'':'disabled'}>▲ הזזה למעלה</button><button data-m="dn" ${i<bl.length-1?'':'disabled'}>▼ הזזה למטה</button><button data-m="dup">שכפול</button><button data-m="del" style="color:#b33">מחיקה</button></div>`);
+ box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{closeSheet();convert(i,x.dataset.t)});
+ box.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{
+  closeSheet();commit();const m=x.dataset.m;let to=i;
+  if(m==='up'){[bl[i-1],bl[i]]=[bl[i],bl[i-1]];to=i-1}
+  if(m==='dn'){[bl[i+1],bl[i]]=[bl[i],bl[i+1]];to=i+1}
+  if(m==='dup'){const c=clone(b);c.id=rid();bl.splice(i+1,0,c);to=i+1}
+  if(m==='del'){bl.splice(i,1);if(!bl.length)bl.push({id:rid(),t:'act',text:''});to=Math.min(i,bl.length-1)}
+  S.cur=to;commit();saveScene();renderBlocks();focusBlock(to);
+ });
+}
+function sceneMenu(){
+ const o=order(),k=o.indexOf(S.sid);
+ const box=openSheet(`<h2>${esc(scene().title||'סצנה')}</h2><p class="muted">${sceneWords(scene())} מילים · ${scene().blocks.length} שורות</p><div class="grid"><button data-m="prev" ${k>0?'':'disabled'}>→ הסצנה הקודמת</button><button data-m="next" ${k<o.length-1?'':'disabled'}>הסצנה הבאה ←</button><button data-m="dup">שכפול סצנה</button><button data-m="exp">ייצוא התסריט</button><button data-m="del" style="color:#b33">מחיקת סצנה</button></div>`);
+ box.querySelectorAll('[data-m]').forEach(x=>x.onclick=async()=>{
+  const m=x.dataset.m;closeSheet();
+  if(m==='prev')openScene(o[k-1]);
+  if(m==='next')openScene(o[k+1]);
+  if(m==='exp')exportSheet();
+  if(m==='dup'){const s=clone(scene());s.id=rid();s.title+=' (עותק)';s.blocks.forEach(b=>b.id=rid());S.scenes[s.id]=s;const oo=order().filter(id=>id!==s.id);oo.splice(k+1,0,s.id);S.p.order=oo;saveProject(S.p,0);saveScene(s,0);openScene(s.id)}
+  if(m==='del'){if(!await ask('למחוק את הסצנה?',`"${scene().title}" תימחק לצמיתות.`))return;const sid=S.sid,pid=S.p.id;flush();delete S.scenes[sid];S.p.order=order();saveProject(S.p,0);queue('s:'+sid,()=>store.delScene(pid,sid));S.sid=null;openProject(pid)}
+ });
+}
+/* keep toolbar above the phone keyboard */
+if(window.visualViewport){const vv=visualViewport,place=()=>{const off=innerHeight-vv.height-vv.offsetTop;tools.style.transform=off>40?`translateY(${-off}px)`:''};vv.addEventListener('resize',place);vv.addEventListener('scroll',place)}
+
+/* ---------- play-test ---------- */
+let P=null;
+function play(sid,from=0){
+ const s=S.scenes[sid];if(!s)return;
+ P={sid,i:from-1,steps:s.blocks.filter(b=>b.t!=='note'&&!isEmpty(b)),};
+ if(from>0){const id=s.blocks[from]?.id;P.i=P.steps.findIndex(b=>b.id===id)-1;if(P.i<-1)P.i=-1}
+ $('#player').hidden=false;$('#pscn').textContent=`${order().indexOf(sid)+1}. ${s.title||''}`;$('#pcap').textContent='';
+ step();
+}
+function stopPlay(){$('#player').hidden=true;P=null}
+function endBox(msg,nextSid){
+ const box=$('#pbox');box.innerHTML=`<div class="t nar">${esc(msg)}</div><div class="pch" style="margin-top:12px">${nextSid?`<button data-g="${esc(nextSid)}">לסצנה הבאה: ${esc(S.scenes[nextSid].title||'')}</button>`:''}<button data-x="1">סגירה</button></div>`;
+}
+function step(){
+ if(!P)return;
+ const box=$('#pbox');P.i++;
+ const b=P.steps[P.i];
+ if(!b){const o=order(),n=o[o.indexOf(P.sid)+1];endBox('סוף הסצנה.',n);return}
+ if(b.t==='head'){$('#pcap').textContent=b.text;return step()}
+ if(b.t==='dlg'){const c=charById(b.who);box.innerHTML=`<div class="n" style="color:${c?okColor(c.color):'#ccc'};filter:brightness(1.5)">${esc(c?.name||'???')} ${b.mood?`<small>(${esc(b.mood)})</small>`:''}</div><div class="t">${esc(b.text)}</div><div class="hint">הקישו להמשך</div>`;return}
+ if(b.t==='act'){box.innerHTML=`<div class="t nar">${esc(b.text)}</div><div class="hint">הקישו להמשך</div>`;return}
+ if(b.t==='ev'){box.innerHTML=`<span class="tag">${esc(b.text)}</span><div class="hint">אירוע במשחק · הקישו להמשך</div>`;return}
+ if(b.t==='ch'){box.innerHTML=`<div class="pch">${b.opts.filter(o=>o.text).map((o,j)=>`<button data-o="${j}">${esc(o.text)}</button>`).join('')}</div>`;
+  box.querySelectorAll('[data-o]').forEach(x=>x.onclick=e=>{e.stopPropagation();const o=b.opts.filter(o=>o.text)[+x.dataset.o];
+   if(o.goto==='END')endBox('סוף המשחק.');else if(o.goto&&S.scenes[o.goto])play(o.goto);else step()});return}
+ step();
+}
+$('#pstage').addEventListener('click',e=>{
+ const g=e.target.closest('[data-g]'),x=e.target.closest('[data-x]');
+ if(g){play(g.dataset.g);return}if(x){stopPlay();return}
+ if(e.target.closest('.pch'))return;step();
+});
+$('#pclose').onclick=stopPlay;
+
+/* ---------- export / import ---------- */
+function buildJSON(){
+ const o=order();
+ return {format:'bar-kochba-script/1',title:S.p.title,exported:new Date().toISOString(),
+  characters:chars().map(c=>({id:c.id,name:c.name,color:c.color,notes:c.notes||''})),
+  scenes:o.map(id=>{const s=S.scenes[id];return {id,title:s.title,lines:s.blocks.map(b=>{
+   if(b.t==='head')return {type:'heading',text:b.text};
+   if(b.t==='act')return {type:'action',text:b.text};
+   if(b.t==='dlg')return {type:'dialogue',speaker:b.who||null,speakerName:charById(b.who)?.name||'',mood:b.mood||'',text:b.text};
+   if(b.t==='ch')return {type:'choice',options:(b.opts||[]).map(x=>({text:x.text,goto:x.goto||null}))};
+   if(b.t==='ev')return {type:'event',command:b.text};
+   return {type:'note',text:b.text}})}})};
+}
+function buildText(){
+ const o=order(),L=[`${S.p.title}`,'='.repeat(30),''];
+ if(chars().length){L.push('דמויות:');chars().forEach(c=>L.push(`  ${c.name}${c.notes?' — '+c.notes:''}`));L.push('')}
+ o.forEach((id,i)=>{const s=S.scenes[id];L.push(`סצנה ${i+1}: ${s.title}`,'-'.repeat(30));
+  s.blocks.forEach(b=>{
+   if(b.t==='head')L.push('',`[${b.text}]`);
+   else if(b.t==='act')L.push(b.text);
+   else if(b.t==='dlg')L.push(`${(charById(b.who)?.name||'???')}${b.mood?` (${b.mood})`:''}: ${b.text}`);
+   else if(b.t==='ch'){L.push('בחירה:');(b.opts||[]).forEach((x,j)=>{const g=x.goto==='END'?'סוף המשחק':x.goto&&S.scenes[x.goto]?'סצנה '+(o.indexOf(x.goto)+1)+' – '+S.scenes[x.goto].title:'המשך';L.push(`  ${j+1}. ${x.text}  ← ${g}`)})}
+   else if(b.t==='ev')L.push(`<<${b.text}>>`);
+   else L.push(`// ${b.text}`);
+  });L.push('','')});
+ return L.join('\n');
+}
+function exportSheet(){
+ let mode='text';
+ const box=openSheet(`<h2>ייצוא התסריט</h2><div class="seg"><button data-md="text" aria-pressed="true">טקסט לקריאה</button><button data-md="json" aria-pressed="false">JSON למשחק</button></div><p class="muted" id="exd"></p><pre class="out" id="exo"></pre><div class="row" style="margin-top:12px"><button class="btn" id="cp">העתקה</button>${dl?'<button class="btn2" id="dlb">הורדת קובץ</button>':''}<button class="btn2" id="xc">סגירה</button></div><p class="muted" id="exm"></p>`);
+ const txt=()=>mode==='json'?JSON.stringify(buildJSON(),null,2):buildText();
+ const show=()=>{const t=txt();box.querySelector('#exo').textContent=t;box.querySelector('#exo').className='out'+(mode==='text'?' rtl':'');
+  box.querySelector('#exd').textContent=mode==='json'?'מבנה מסודר שקוד המשחק יכול לקרוא: דמויות, סצנות, ושורות מסוג heading / action / dialogue / choice / event / note. אפשר לייבא אותו בחזרה לכאן.':'גרסה נקייה לקריאה, לשליחה לחברי הצוות או להדפסה.';
+  box.querySelectorAll('[data-md]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.md===mode))};
+ box.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{mode=b.dataset.md;show()});
+ box.querySelector('#cp').onclick=async()=>{const m=box.querySelector('#exm');try{await navigator.clipboard.writeText(txt());m.textContent='הועתק.'}catch{const r=document.createRange();r.selectNodeContents(box.querySelector('#exo'));getSelection().removeAllRanges();getSelection().addRange(r);m.textContent='הטקסט מסומן — העתיקו ידנית.'}};
+ const d=box.querySelector('#dlb');if(d)d.onclick=async()=>{const m=box.querySelector('#exm');const name=(S.p.title||'script').replace(/[\\/:*?"<>|]+/g,'_');
+  try{await dl.save({filename:name+(mode==='json'?'.json':'.txt'),data:txt()});m.textContent='הקובץ נשמר.'}catch{m.textContent='ההורדה לא הושלמה. אפשר להשתמש בהעתקה.'}};
+ box.querySelector('#xc').onclick=closeSheet;show();
+}
+function importSheet(){
+ const box=openSheet(`<h2>ייבוא תסריט</h2><p class="muted">בחרו קובץ JSON שיוצא מכאן, או הדביקו את התוכן שלו.</p><input type="file" id="if" accept=".json,application/json" class="fld"><textarea class="fld" id="it" rows="6" style="margin-top:10px;direction:ltr" placeholder='{"format":"bar-kochba-script/1", …}'></textarea><div class="row" style="margin-top:12px"><button class="btn" id="ig">ייבוא</button><button class="btn2" id="ic">ביטול</button></div><p class="muted" id="im"></p>`);
+ box.querySelector('#if').onchange=async e=>{const f=e.target.files[0];if(f)box.querySelector('#it').value=await f.text()};
+ box.querySelector('#ic').onclick=closeSheet;
+ box.querySelector('#ig').onclick=()=>{try{const d=JSON.parse(box.querySelector('#it').value);if(!Array.isArray(d.scenes))throw 0;closeSheet();importData(d)}catch{box.querySelector('#im').textContent='הקובץ לא נקרא — ודאו שזה JSON שיוצא מחדר הכתיבה.'}};
+}
+function importData(d,isSample){
+ const cmap={},smap={};
+ const cs=(Array.isArray(d.characters)?d.characters:[]).map((c,i)=>{const id=rid();cmap[c.id]=id;return {id,name:String(c.name||''),color:COLORS.includes(c.color)?c.color:okColor(c.color),notes:String(c.notes||'')}});
+ d.scenes.forEach(s=>smap[s.id]=rid());
+ const str=v=>String(v??'');
+ const scenes=d.scenes.map(s=>({id:smap[s.id],title:str(s.title),updated:Date.now(),blocks:(Array.isArray(s.lines)?s.lines:[]).map(l=>{
+  const id=rid();
+  if(l.type==='heading')return {id,t:'head',text:str(l.text)};
+  if(l.type==='dialogue')return {id,t:'dlg',who:cmap[l.speaker]||'',mood:str(l.mood),text:str(l.text)};
+  if(l.type==='choice')return {id,t:'ch',opts:(Array.isArray(l.options)?l.options:[]).map(o=>({text:str(o.text),goto:o.goto==='END'?'END':smap[o.goto]||''}))};
+  if(l.type==='event')return {id,t:'ev',text:str(l.command??l.text)};
+  if(l.type==='note')return {id,t:'note',text:str(l.text)};
+  return {id,t:'act',text:str(l.text)}})}));
+ const p={id:rid(),title:str(d.title)||'תסריט מיובא',created:Date.now(),updated:Date.now(),chars:cs,order:scenes.map(s=>s.id)};
+ if(isSample)p.sample=true;
+ S.projects.push(p);queue('p:'+p.id,()=>store.putProject(p));
+ scenes.forEach(s=>queue('s:'+s.id,()=>store.putScene(p.id,s)));
+ S.p=p;S.scenes={};scenes.forEach(s=>S.scenes[s.id]=s);openProject(p.id);
+}
+const SAMPLE={format:'bar-kochba-script/1',title:'דוגמה — לילה בביתר',
+ characters:[{id:'bk',name:'שמעון בר כוכבא',color:'#b03a2e',notes:'מנהיג המרד. קצר, חד, לא סובל היסוס.'},{id:'ak',name:'רבי עקיבא',color:'#1f6fb2',notes:'זקן, חם, מדבר במשלים.'},{id:'el',name:'אלעזר',color:'#a8701a',notes:'צופה צעיר — הדמות של השחקן.'}],
+ scenes:[{id:'s1',title:'החומה',lines:[
+  {type:'heading',text:'חומת ביתר — לילה'},
+  {type:'action',text:'רוח קרה. מדורות רומיות מנצנצות בעמק. אלעזר עומד על החומה, חנית ביד.'},
+  {type:'event',command:'music: night_wind'},
+  {type:'dialogue',speaker:'bk',mood:'בשקט',text:'כמה מדורות ספרת הלילה, אלעזר?'},
+  {type:'dialogue',speaker:'el',mood:'',text:'יותר מאתמול. הם מתקרבים.'},
+  {type:'dialogue',speaker:'bk',mood:'',text:'אז הלילה אנחנו לא מחכים להם.'},
+  {type:'note',text:'כאן צריך אנימציה של המצלמה יורדת לעמק.'},
+  {type:'choice',options:[{text:'"אני מוכן. תן לי להוביל את הפשיטה."',goto:'s2'},{text:'"כדאי קודם לשאול את רבי עקיבא."',goto:'s3'}]}]},
+ {id:'s2',title:'הפשיטה',lines:[{type:'heading',text:'העמק — לפני עלות השחר'},{type:'action',text:'אלעזר ושלושה לוחמים זוחלים בין הסלעים.'},{type:'event',command:'start_level: raid_01'}]},
+ {id:'s3',title:'בית המדרש',lines:[{type:'heading',text:'בית המדרש — לאור נר'},{type:'dialogue',speaker:'ak',mood:'מחייך',text:'שאלת לפני שקפצת. זה כבר חצי ניצחון.'},{type:'choice',options:[{text:'לחזור לחומה',goto:'s2'},{text:'להישאר וללמוד',goto:'END'}]}]}]};
+
+/* ---------- boot ---------- */
+async function connect(){
+ const slow=setTimeout(()=>{app.innerHTML=`<p class="empty">מתחבר לשמירה בענן… זה לוקח יותר מהרגיל.<br><br><button class="btn2" id="lo">לעבוד בינתיים רק על המכשיר הזה</button></p>`;$('#lo').onclick=()=>{connect.done=1;goLocal()}},10000);
+ try{
+  const [d,u,x]=await Promise.all([window.claude?.use?.('db'),window.claude?.use?.('user'),window.claude?.use?.('downloads').catch(()=>null)]);
+  dl=x||null;
+  const id=d&&u?await u.id():null;
+  clearTimeout(slow);if(connect.done)return;
+  if(d&&id){db=d;uid=id}else{local=true}
+ }catch{clearTimeout(slow);if(connect.done)return;local=true}
+ if(local)goLocal();else load();
+}
+function goLocal(){local=true;const b=$('#banner');b.textContent=LOCALMSG;b.hidden=false;load()}
+async function load(){
+ header();
+ try{S.projects=(await store.projects()).map(p=>({...p,chars:Array.isArray(p.chars)?p.chars:[],order:Array.isArray(p.order)?p.order:[]}))}
+ catch{app.innerHTML=`<p class="empty">לא הצלחנו לטעון את התסריטים.<br><br><button class="btn2" id="rt">נסו שוב</button></p>`;$('#rt').onclick=load;return}
+ const h=boot;
+ if(h&&h.pid&&S.projects.some(p=>p.id===h.pid)){
+  await openProject(h.pid);
+  if(h.dirty&&h.dirty.sid&&S.scenes[h.dirty.sid]&&Array.isArray(h.dirty.blocks)){const s=S.scenes[h.dirty.sid];s.blocks=h.dirty.blocks;s.title=h.dirty.title??s.title;saveScene(s,0)}
+  if(h.sid&&S.scenes[h.sid])openScene(h.sid,h.cur>=0?h.cur:null);
+ }else{S.view='home';header();renderHome()}
+}
+let boot=null;
+window.claude?.hot?.snapshot?.(()=>({pid:S.p?.id||null,sid:S.sid,cur:S.cur,dirty:scene()&&(timers['s:'+S.sid]||pend['s:'+S.sid]||failed)?{sid:S.sid,title:scene().title,blocks:scene().blocks}:null}));
+const start=d=>{boot=d||null;connect()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
