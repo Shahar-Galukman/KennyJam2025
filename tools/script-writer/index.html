@@ -86,7 +86,13 @@ main{max-width:860px;margin:0 auto;padding:16px 12px 40px}
 .t-dlg textarea{padding-inline-start:6px}
 .lbl{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.02em}
 .t-ev{background:var(--ev)}
-.t-ev textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
+.dirb{min-height:30px;padding:0 10px;font-size:13px;font-weight:700;color:var(--brand);border:1px solid var(--line);border-radius:999px;vertical-align:middle}
+:root:not([data-theme=light]) .dirb{color:light-dark(var(--brand),#7ccbd8)}
+.rnd{font:700 15px ui-monospace,monospace;color:var(--acc);border:1px solid var(--acc);border-radius:6px;padding:0 6px}
+.cue{font:14px ui-monospace,Menlo,monospace;direction:ltr;unicode-bidi:isolate}
+.dirl button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:start;padding:8px 12px;border:1px solid var(--line);background:var(--bg);width:100%}
+.dirl code{direction:ltr;unicode-bidi:isolate;font-size:14px}
+.t-ev textarea{text-align:left;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:15px}
 .t-note{background:var(--note)}
 .t-note textarea{font-size:15px}
 .t-ch{background:light-dark(#fdf1e6,#2c2117);padding-block:8px}
@@ -113,7 +119,7 @@ main{max-width:860px;margin:0 auto;padding:16px 12px 40px}
 .chip{display:flex;align-items:center;gap:8px;text-align:start}
 .chip i{width:14px;height:14px;border-radius:50%;background:var(--c);flex:none}
 .fld{width:100%;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
-pre.out{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:40vh;overflow:auto;font-size:13px;white-space:pre-wrap;direction:ltr;text-align:left}
+pre.out{unicode-bidi:plaintext;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px;max-height:40vh;overflow:auto;font-size:13px;white-space:pre-wrap;direction:ltr;text-align:left}
 pre.out.rtl{direction:rtl;text-align:right}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:10px}
 .seg button{flex:1;border-radius:0}
@@ -157,9 +163,12 @@ const TYPES={
  act:{n:'תיאור',ph:'מה קורה על המסך…'},
  dlg:{n:'דיאלוג',ph:'מה הדמות אומרת…'},
  ch:{n:'בחירה',ph:'מה השחקן יכול לבחור…'},
- ev:{n:'אירוע',ph:'פקודה למשחק — למשל: music: battle'},
+ ev:{n:'במה',ph:'camera_to("ShotDesk", 1.6)'},
  note:{n:'הערה',ph:'הערה לצוות (לא תופיע במשחק)'}};
 const COLORS=['#b03a2e','#1f6fb2','#7b3fa0','#a8701a','#2f7d52','#c2185b','#00838f','#5d4037'];
+const HEROES=[['הקריין','#5d4037'],['בר כוכבא','#b03a2e'],['רבי עקיבא','#1f6fb2'],['יהושע בן גלגולה','#a8701a'],['מוטי','#2f7d52']];
+const DIRS=[['letterbox(true)','פסי קולנוע נכנסים'],['letterbox(false)','פסי קולנוע יוצאים'],['camera_to("Shot", 1.2)','מצלמה לשוט'],['camera_back(1.0)','מצלמה חוזרת למשחק'],['move("Actor", "Mark", 1.5)','דמות הולכת לסימון'],['face("Actor", "Target")','דמות מסתובבת אל'],['anim("Actor", "slap")','אנימציה: idle, walk, slap, throw, hit…'],['shake(0.4)','רעידת מצלמה'],['fade_out(0.5)','החשכה'],['fade_in(0.5)','חזרה מהחושך'],['teleport_players("Mark")','העברת כל השחקנים'],['show_node("Name")','הצגת אובייקט'],['hide_node("Name")','הסתרת אובייקט'],['spawn("res://….tscn", "Mark", "Name")','הוספת משהו לסצנה'],['narrate("cue")','קריין בכתוביות'],['stamp("STAMP_DENIED", "Actor")','חותמת על המסך'],['propaganda(true)','ציור קיר רומי'],['crack(2.0)','ציור הקיר נסדק'],['play_animation("Name")','אנימציה מוקלטת'],['complete("Objective")','השלמת משימה'],['trigger("Spawner")','הפעלת גל אויבים'],['set_flag("name")','דגל בסיפור'],['wait(1.0)','המתנה']];
+const ACTIONS=['attack','block','special','grab','dash','jump','shout','dance','move'];
 const okColor=c=>/^#[0-9a-f]{6}$/i.test(c||'')?c:COLORS[0];
 const app=$('#app'),top=$('#top'),tools=$('#tools'),sheet=$('#sheet'),sbox=sheet.querySelector('.box');
 
@@ -230,6 +239,9 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&scene()&&t
 const scene=()=>S.sid?S.scenes[S.sid]:null;
 const order=()=>{const o=(S.p?.order||[]).filter(id=>S.scenes[id]);for(const id in S.scenes)if(!o.includes(id))o.push(id);return o};
 const chars=()=>S.p?.chars||[];
+const CUE_RE=/^[A-Za-z_][A-Za-z0-9_]*$/;
+const cueOf=id=>{const s=S.scenes[id];return s&&CUE_RE.test(s.cue||'')?s.cue:'scene_'+(order().indexOf(id)+1)};
+const heroChars=()=>HEROES.map(([name,color])=>({id:rid(),name,color,notes:''}));
 const charById=id=>chars().find(c=>c.id===id);
 const words=t=>(String(t||'').match(/\S+/g)||[]).length;
 const sceneWords=s=>(s.blocks||[]).reduce((n,b)=>n+(b.t==='note'?0:words(b.text)+(b.opts||[]).reduce((m,o)=>m+words(o.text),0)),0);
@@ -286,12 +298,12 @@ function goHome(){S.view='home';S.p=null;S.sid=null;S.scenes={};header();renderH
 function renderHome(){
  const ps=[...S.projects].sort((a,b)=>(b.updated||0)-(a.updated||0));
  app.innerHTML=`<div class="hero">${COIN}<div><h1>תסריטי המשחק</h1><p class="muted" style="margin:6px 0 0">כל סצנה, דמות ובחירה — נשמרים אוטומטית תוך כדי כתיבה.</p></div></div>
- <div class="row"><button class="btn" id="np">+ תסריט חדש</button><button class="btn2" id="imp">ייבוא</button>${ps.length?'':'<button class="btn2" id="smp">פתח תסריט לדוגמה</button>'}</div>
+ <div class="row"><button class="btn" id="np">+ תסריט חדש</button><button class="btn2" id="imp">ייבוא</button><button class="btn2" id="smp">תסריט לדוגמה</button></div>
  <div class="list">${ps.map(p=>`<div class="card proj" style="padding:0"><button class="proj" data-p="${esc(p.id)}"><div class="grow"><h3>${esc(p.title||'ללא שם')}</h3><span class="muted">${(p.order||[]).length} סצנות · ${(p.chars||[]).length} דמויות · עודכן ${fmtDate(p.updated)}</span></div><span aria-hidden="true" style="font-size:22px;color:var(--muted)">←</span></button></div>`).join('')||'<p class="empty">עוד אין תסריטים. התחילו תסריט חדש, או פתחו את הדוגמה כדי לראות איך זה עובד.</p>'}</div>`;
  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>openProject(b.dataset.p));
  $('#np').onclick=async()=>{const t=await promptText('שם התסריט החדש','','למשל: פרק 1 — המרד');if(!t)return;
-  const s={id:rid(),title:'סצנה 1',blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};
-  const p={id:rid(),title:t,created:Date.now(),updated:Date.now(),chars:[],order:[s.id]};
+  const s={id:rid(),title:'סצנה 1',cue:'scene_1',blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};
+  const p={id:rid(),title:t,created:Date.now(),updated:Date.now(),chars:heroChars(),order:[s.id]};
   S.projects.push(p);queue('p:'+p.id,()=>store.putProject(p));queue('s:'+s.id,()=>store.putScene(p.id,s));
   S.p=p;S.scenes={[s.id]:s};openScene(s.id)};
  $('#imp').onclick=importSheet;
@@ -315,12 +327,12 @@ function renderProject(){
  app.innerHTML=`<div class="stats"><span><b>${o.length}</b><span class="muted">סצנות</span></span><span><b>${lines}</b><span class="muted">שורות דיאלוג</span></span><span><b>${tot.toLocaleString('he-IL')}</b><span class="muted">מילים</span></span></div>
  <div class="row" style="margin-top:14px"><button class="btn" id="ns">+ סצנה חדשה</button><button class="btn2" id="ex">ייצוא</button><button class="btn2" id="pd">מחיקת התסריט</button></div>
  <div class="sec"><input class="search" id="q" type="search" placeholder="חיפוש בכל התסריט…" value="${esc(S.q)}" aria-label="חיפוש"><div id="hits" class="list"></div></div>
- <div class="sec"><h2>סצנות</h2><div class="list" id="scns">${o.map((id,i)=>{const s=S.scenes[id];return `<div class="scn"><button class="open" data-s="${esc(id)}"><span class="num">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(s.title||'ללא שם')}</b><span class="meta">${esc(preview(s))}</span><span class="meta">${sceneWords(s)} מילים</span></span></button><div class="mv"><button data-up="${i}" aria-label="הזזה למעלה" ${i?'':'disabled'}>▲</button><button data-dn="${i}" aria-label="הזזה למטה" ${i<o.length-1?'':'disabled'}>▼</button></div></div>`}).join('')||'<p class="empty">אין סצנות עדיין.</p>'}</div></div>
+ <div class="sec"><h2>סצנות</h2><div class="list" id="scns">${o.map((id,i)=>{const s=S.scenes[id];return `<div class="scn"><button class="open" data-s="${esc(id)}"><span class="num">${i+1}</span><span style="flex:1;min-width:0"><b>${esc(s.title||'ללא שם')}</b><span class="meta">${esc(preview(s))}</span><span class="meta"><span class="cue">~ ${esc(cueOf(id))}</span> · ${sceneWords(s)} מילים</span></span></button><div class="mv"><button data-up="${i}" aria-label="הזזה למעלה" ${i?'':'disabled'}>▲</button><button data-dn="${i}" aria-label="הזזה למטה" ${i<o.length-1?'':'disabled'}>▼</button></div></div>`}).join('')||'<p class="empty">אין סצנות עדיין.</p>'}</div></div>
  <div class="sec"><h2>דמויות</h2><p class="muted" style="margin-top:-4px">צבע הדמות מסמן את השורות שלה בעורך.</p><div class="list" id="chs"></div><button class="btn2" id="nc" style="margin-top:10px">+ דמות חדשה</button></div>`;
  renderChars();renderHits();
  app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openScene(b.dataset.s));
  app.querySelectorAll('[data-up],[data-dn]').forEach(b=>b.onclick=()=>{const i=+(b.dataset.up??b.dataset.dn),j=b.dataset.up!=null?i-1:i+1,oo=order();[oo[i],oo[j]]=[oo[j],oo[i]];S.p.order=oo;saveProject();renderProject()});
- $('#ns').onclick=()=>{const s={id:rid(),title:'סצנה '+(order().length+1),blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};S.scenes[s.id]=s;S.p.order=[...order()];if(!S.p.order.includes(s.id))S.p.order.push(s.id);saveProject(S.p,0);saveScene(s,0);openScene(s.id)};
+ $('#ns').onclick=()=>{const s={id:rid(),title:'סצנה '+(order().length+1),cue:'scene_'+(order().length+1),blocks:[{id:rid(),t:'head',text:''}],updated:Date.now()};S.scenes[s.id]=s;S.p.order=[...order()];if(!S.p.order.includes(s.id))S.p.order.push(s.id);saveProject(S.p,0);saveScene(s,0);openScene(s.id)};
  $('#ex').onclick=exportSheet;
  $('#pd').onclick=async()=>{if(!await ask('למחוק את כל התסריט?',`"${S.p.title}" וכל ${order().length} הסצנות שלו יימחקו לצמיתות. כדאי לייצא גיבוי קודם.`))return;
   const p=S.p,ids=Object.keys(S.scenes);S.projects=S.projects.filter(x=>x.id!==p.id);flush();
@@ -366,11 +378,11 @@ function sceneOpts(sel){return `<option value="">→ המשך בסצנה</option
 function blockHTML(b,i){
  const t=TYPES[b.t]||TYPES.act;let inner='';
  if(b.t==='dlg'){const c=charById(b.who);
-  inner=`<div class="spk"><button class="who ${c?'':'none'}" data-act="who">${esc(c?(c.name||'ללא שם'):'בחרו דמות')}</button><input class="mood" data-f="mood" placeholder="(הבעה / טון)" value="${esc(b.mood||'')}" aria-label="הבעה"></div><textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="שורת דיאלוג">${esc(b.text)}</textarea>`;
+  inner=`<div class="spk">${b.rnd?'<span class="rnd" title="אחת מכמה — המשחק בוחר באקראי">%</span>':''}<button class="who ${c?'':'none'}" data-act="who">${esc(c?(c.name||'ללא שם'):'בחרו דמות')}</button><input class="mood" data-f="mood" placeholder="(הבעה / טון)" value="${esc(b.mood||'')}" aria-label="הבעה"></div><textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="שורת דיאלוג">${esc(b.text)}</textarea>`;
   return `<div class="blk t-dlg ${i===S.cur?'on':''}" data-i="${i}" style="--c:${c?okColor(c.color):'var(--line)'}">${inner}<button class="more" data-act="more" aria-label="אפשרויות שורה">⋯</button></div>`}
  if(b.t==='ch'){
   inner=`<span class="lbl">בחירת שחקן</span>`+(b.opts||[]).map((o,j)=>`<div class="opt" data-j="${j}"><span class="on">${j+1}</span><input data-f="otext" value="${esc(o.text)}" placeholder="${t.ph}" aria-label="אפשרות ${j+1}" enterkeyhint="next"><button class="x" data-act="odel" aria-label="מחיקת אפשרות">×</button><select data-f="goto" aria-label="לאן מובילה">${sceneOpts(o.goto)}</select></div>`).join('')+`<button class="oadd" data-act="oadd">+ אפשרות</button>`;
- }else inner=`${b.t==='ev'?'<span class="lbl">אירוע במשחק</span>':b.t==='note'?'<span class="lbl">הערה לצוות</span>':''}<textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="${t.n}" ${b.t==='ev'?'dir="auto"':''}>${esc(b.text)}</textarea>`;
+ }else inner=`${b.t==='ev'?'<span class="lbl">הוראת במה · do</span> <button class="dirb" data-act="dirs">פקודות ▾</button>':b.t==='note'?'<span class="lbl">הערה לצוות</span>':''}<textarea data-f="text" rows="1" placeholder="${t.ph}" aria-label="${t.n}" ${b.t==='ev'?'dir="ltr" autocapitalize="off" autocorrect="off" spellcheck="false"':''}>${esc(b.text)}</textarea>`;
  return `<div class="blk t-${b.t} ${i===S.cur?'on':''}" data-i="${i}">${inner}<button class="more" data-act="more" aria-label="אפשרויות שורה">⋯</button></div>`;
 }
 const paper=()=>$('#paper');
@@ -448,6 +460,7 @@ app.addEventListener('click',e=>{
  const a=e.target.closest('[data-act]');if(!a)return;
  const i=+a.closest('.blk').dataset.i,b=scene().blocks[i];setCur(i);
  if(a.dataset.act==='who')speakerSheet(i);
+ if(a.dataset.act==='dirs')dirSheet(i);
  if(a.dataset.act==='more')blockMenu(i);
  if(a.dataset.act==='oadd'){b.opts.push({text:'',goto:''});commit();saveScene();rerenderBlock(i);const ins=paper().querySelectorAll(`[data-i="${i}"] input[data-f=otext]`);ins[ins.length-1]?.focus()}
  if(a.dataset.act==='odel'){const j=+a.closest('.opt').dataset.j;b.opts.splice(j,1);if(!b.opts.length)b.opts.push({text:'',goto:''});commit();saveScene();rerenderBlock(i)}
@@ -461,11 +474,23 @@ function speakerSheet(i){
  box.querySelector('#ncf').onsubmit=e=>{e.preventDefault();const n=box.querySelector('#ncn').value.trim();if(!n)return;const c={id:rid(),name:n,color:COLORS[chars().length%COLORS.length],notes:''};S.p.chars=[...chars(),c];saveProject();pick(c.id)};
  if(!chars().length)setTimeout(()=>box.querySelector('#ncn').focus(),60);
 }
+function dirSheet(i){
+ const b=scene().blocks[i];
+ const box=openSheet(`<h2>הוראות במה</h2><p class="muted" style="margin-top:-6px">פקודות הבמאי של המשחק (docs/CUTSCENES.md). אחרי הבחירה, החליפו את השמות בשמות של צמתים בשלב.</p><label class="row" style="gap:10px;min-height:44px"><input type="checkbox" id="bang" ${/^do!/.test(b.text)?'checked':''} style="width:22px;height:22px"> <span>לא לחכות שהפקודה תסתיים (<span class="cue">do!</span>)</span></label><div class="list dirl">${DIRS.map(([c,d],k)=>`<button data-k="${k}"><code>${esc(c)}</code><span class="muted">${esc(d)}</span></button>`).join('')}</div>`);
+ box.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{const bang=box.querySelector('#bang').checked;
+  let t=DIRS[+x.dataset.k][0];if(bang)t='do! '+t;
+  if(b.text&&b.text.trim()){commit();const nb={id:rid(),t:'ev',text:t};scene().blocks.splice(i+1,0,nb);S.cur=i+1}else b.text=t;
+  commit();saveScene();closeSheet();renderBlocks();focusBlock(S.cur)});
+}
 function blockMenu(i){
  const bl=scene().blocks,b=bl[i];
  const box=openSheet(`<h2>${TYPES[b.t].n}</h2><p class="muted" style="margin:-6px 0 8px">שינוי סוג השורה</p><div class="grid">${Object.keys(TYPES).map(t=>`<button data-t="${t}" aria-pressed="${t===b.t}" ${t===b.t?'disabled':''}>${TYPES[t].n}</button>`).join('')}</div>
+ ${b.t==='dlg'?`<label class="row" style="margin-top:14px;gap:10px;min-height:44px"><input type="checkbox" id="rndc" ${b.rnd?'checked':''} style="width:22px;height:22px"> <span>שורה אקראית (<span class="cue">%</span>): המשחק בוחר אחת מכמה שורות כאלה רצופות</span></label>`:''}
+ ${b.t==='dlg'||b.t==='act'?`<p class="muted" style="margin:12px 0 6px">הוספת כפתור פעולה לטקסט (לא שם של מקש):</p><div class="row">${ACTIONS.map(a=>`<button class="btn2 cue" data-ins="${a}" style="min-height:38px">{${a}}</button>`).join('')}</div>`:''}
  <div class="grid" style="margin-top:14px"><button data-m="up" ${i?'':'disabled'}>▲ הזזה למעלה</button><button data-m="dn" ${i<bl.length-1?'':'disabled'}>▼ הזזה למטה</button><button data-m="dup">שכפול</button><button data-m="del" style="color:#b33">מחיקה</button></div>`);
  box.querySelectorAll('[data-t]').forEach(x=>x.onclick=()=>{closeSheet();convert(i,x.dataset.t)});
+ const rc=box.querySelector('#rndc');if(rc)rc.onchange=()=>{b.rnd=rc.checked;commit();saveScene();rerenderBlock(i)};
+ box.querySelectorAll('[data-ins]').forEach(x=>x.onclick=()=>{b.text=(b.text||'').replace(/\s*$/,'')+(b.text?' ':'')+'{'+x.dataset.ins+'}';commit();saveScene();closeSheet();rerenderBlock(i);focusBlock(i)});
  box.querySelectorAll('[data-m]').forEach(x=>x.onclick=()=>{
   closeSheet();commit();const m=x.dataset.m;let to=i;
   if(m==='up'){[bl[i-1],bl[i]]=[bl[i],bl[i-1]];to=i-1}
@@ -477,13 +502,17 @@ function blockMenu(i){
 }
 function sceneMenu(){
  const o=order(),k=o.indexOf(S.sid);
- const box=openSheet(`<h2>${esc(scene().title||'סצנה')}</h2><p class="muted">${sceneWords(scene())} מילים · ${scene().blocks.length} שורות</p><div class="grid"><button data-m="prev" ${k>0?'':'disabled'}>→ הסצנה הקודמת</button><button data-m="next" ${k<o.length-1?'':'disabled'}>הסצנה הבאה ←</button><button data-m="dup">שכפול סצנה</button><button data-m="exp">ייצוא התסריט</button><button data-m="del" style="color:#b33">מחיקת סצנה</button></div>`);
+ const box=openSheet(`<h2>${esc(scene().title||'סצנה')}</h2><p class="muted">${sceneWords(scene())} מילים · ${scene().blocks.length} שורות</p><label class="muted" for="cuei">שם הקיו במשחק (אותיות אנגליות, ספרות וקו תחתון)</label><input class="fld cue" id="cuei" value="${esc(scene().cue||cueOf(S.sid))}" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin:4px 0 4px"><p class="muted" id="cuem" style="margin:0 0 12px"></p><div class="grid"><button data-m="prev" ${k>0?'':'disabled'}>→ הסצנה הקודמת</button><button data-m="next" ${k<o.length-1?'':'disabled'}>הסצנה הבאה ←</button><button data-m="dup">שכפול סצנה</button><button data-m="exp">ייצוא התסריט</button><button data-m="del" style="color:#b33">מחיקת סצנה</button></div>`);
+ const ci=box.querySelector('#cuei'),cm=box.querySelector('#cuem');
+ ci.oninput=()=>{const v=ci.value.trim();const dup=order().some(id=>id!==S.sid&&cueOf(id)===v);
+  cm.textContent=!CUE_RE.test(v)?'רק a-z, 0-9 ו-_, בלי רווחים':dup?'השם הזה כבר בשימוש בסצנה אחרת':'נשמר';
+  if(CUE_RE.test(v)&&!dup){scene().cue=v;saveScene()}};
  box.querySelectorAll('[data-m]').forEach(x=>x.onclick=async()=>{
   const m=x.dataset.m;closeSheet();
   if(m==='prev')openScene(o[k-1]);
   if(m==='next')openScene(o[k+1]);
   if(m==='exp')exportSheet();
-  if(m==='dup'){const s=clone(scene());s.id=rid();s.title+=' (עותק)';s.blocks.forEach(b=>b.id=rid());S.scenes[s.id]=s;const oo=order().filter(id=>id!==s.id);oo.splice(k+1,0,s.id);S.p.order=oo;saveProject(S.p,0);saveScene(s,0);openScene(s.id)}
+  if(m==='dup'){const s=clone(scene());s.id=rid();s.title+=' (עותק)';s.cue=cueOf(S.sid)+'_copy';s.blocks.forEach(b=>b.id=rid());S.scenes[s.id]=s;const oo=order().filter(id=>id!==s.id);oo.splice(k+1,0,s.id);S.p.order=oo;saveProject(S.p,0);saveScene(s,0);openScene(s.id)}
   if(m==='del'){if(!await ask('למחוק את הסצנה?',`"${scene().title}" תימחק לצמיתות.`))return;const sid=S.sid,pid=S.p.id;flush();delete S.scenes[sid];S.p.order=order();saveProject(S.p,0);queue('s:'+sid,()=>store.delScene(pid,sid));S.sid=null;openProject(pid)}
  });
 }
@@ -494,7 +523,12 @@ if(window.visualViewport){const vv=visualViewport,place=()=>{const off=innerHeig
 let P=null;
 function play(sid,from=0){
  const s=S.scenes[sid];if(!s)return;
- P={sid,i:from-1,steps:s.blocks.filter(b=>b.t!=='note'&&!isEmpty(b)),};
+ const steps=[];
+ for(const b of s.blocks){if(b.t==='note'||isEmpty(b))continue;
+  const last=steps[steps.length-1];
+  if(b.t==='dlg'&&b.rnd){if(last&&last.t==='rnd')last.items.push(b);else steps.push({t:'rnd',id:b.id,items:[b]})}
+  else steps.push(b)}
+ P={sid,i:from-1,steps};
  if(from>0){const id=s.blocks[from]?.id;P.i=P.steps.findIndex(b=>b.id===id)-1;if(P.i<-1)P.i=-1}
  $('#player').hidden=false;$('#pscn').textContent=`${order().indexOf(sid)+1}. ${s.title||''}`;$('#pcap').textContent='';
  step();
@@ -506,12 +540,13 @@ function endBox(msg,nextSid){
 function step(){
  if(!P)return;
  const box=$('#pbox');P.i++;
- const b=P.steps[P.i];
+ let b=P.steps[P.i];
+ if(b&&b.t==='rnd')b=b.items[Math.floor(Math.random()*b.items.length)];
  if(!b){const o=order(),n=o[o.indexOf(P.sid)+1];endBox('סוף הסצנה.',n);return}
  if(b.t==='head'){$('#pcap').textContent=b.text;return step()}
  if(b.t==='dlg'){const c=charById(b.who);box.innerHTML=`<div class="n" style="color:${c?okColor(c.color):'#ccc'};filter:brightness(1.5)">${esc(c?.name||'???')} ${b.mood?`<small>(${esc(b.mood)})</small>`:''}</div><div class="t">${esc(b.text)}</div><div class="hint">הקישו להמשך</div>`;return}
  if(b.t==='act'){box.innerHTML=`<div class="t nar">${esc(b.text)}</div><div class="hint">הקישו להמשך</div>`;return}
- if(b.t==='ev'){box.innerHTML=`<span class="tag">${esc(b.text)}</span><div class="hint">אירוע במשחק · הקישו להמשך</div>`;return}
+ if(b.t==='ev'){box.innerHTML=`<span class="tag" dir="ltr">${esc(/^(do!?\s|set\s|=>)/.test(b.text)?b.text:'do '+b.text)}</span><div class="hint">הוראת במה · הקישו להמשך</div>`;return}
  if(b.t==='ch'){box.innerHTML=`<div class="pch">${b.opts.filter(o=>o.text).map((o,j)=>`<button data-o="${j}">${esc(o.text)}</button>`).join('')}</div>`;
   box.querySelectorAll('[data-o]').forEach(x=>x.onclick=e=>{e.stopPropagation();const o=b.opts.filter(o=>o.text)[+x.dataset.o];
    if(o.goto==='END')endBox('סוף המשחק.');else if(o.goto&&S.scenes[o.goto])play(o.goto);else step()});return}
@@ -525,14 +560,38 @@ $('#pstage').addEventListener('click',e=>{
 $('#pclose').onclick=stopPlay;
 
 /* ---------- export / import ---------- */
+const one=t=>String(t??'').replace(/\r?\n/g,' ').trim();
+function buildDialogue(){
+ const o=order(),L=[`# ${one(S.p.title)}`,`# נכתב בחדר הכתיבה, ${new Date().toLocaleDateString('he-IL')}. שורות # הן הערות: המשחק מתעלם מהן.`];
+ if(chars().length)L.push('# דמויות: '+chars().map(c=>one(c.name)).join(', '));
+ L.push('');
+ o.forEach(id=>{const s=S.scenes[id];let ended=false;
+  L.push(`~ ${cueOf(id)}`);if(one(s.title))L.push(`# ${one(s.title)}`);
+  s.blocks.forEach(b=>{
+   const t=one(b.text);
+   if(b.t==='head'){if(t)L.push(`# == ${t} ==`)}
+   else if(b.t==='act'){if(t)L.push(`# ${t}`)}
+   else if(b.t==='note'){if(t)L.push(`# הערה: ${t}`)}
+   else if(b.t==='ev'){if(t){L.push(/^(do!?\s|set\s|=>)/.test(t)?t:'do '+t);ended=/^=>/.test(t)}}
+   else if(b.t==='dlg'){if(!t)return;const name=one(charById(b.who)?.name)||'הקריין';
+    if(b.mood&&!b.rnd)L.push(`# (${one(b.mood)})`);
+    L.push(`${b.rnd?'% ':''}${name}: ${t}`);ended=false}
+   else if(b.t==='ch'){const os=(b.opts||[]).filter(x=>one(x.text));
+    os.forEach(x=>{const g=x.goto==='END'?'END':x.goto&&S.scenes[x.goto]?cueOf(x.goto):'';L.push(`- ${one(x.text)}${g?' => '+g:''}`)});
+    ended=os.length>0&&os.every(x=>x.goto)}
+  });
+  if(!ended)L.push('=> END');L.push('');
+ });
+ return L.join('\n');
+}
 function buildJSON(){
  const o=order();
  return {format:'bar-kochba-script/1',title:S.p.title,exported:new Date().toISOString(),
   characters:chars().map(c=>({id:c.id,name:c.name,color:c.color,notes:c.notes||''})),
-  scenes:o.map(id=>{const s=S.scenes[id];return {id,title:s.title,lines:s.blocks.map(b=>{
+  scenes:o.map(id=>{const s=S.scenes[id];return {id,cue:cueOf(id),title:s.title,lines:s.blocks.map(b=>{
    if(b.t==='head')return {type:'heading',text:b.text};
    if(b.t==='act')return {type:'action',text:b.text};
-   if(b.t==='dlg')return {type:'dialogue',speaker:b.who||null,speakerName:charById(b.who)?.name||'',mood:b.mood||'',text:b.text};
+   if(b.t==='dlg')return {type:'dialogue',speaker:b.who||null,speakerName:charById(b.who)?.name||'',mood:b.mood||'',random:!!b.rnd,text:b.text};
    if(b.t==='ch')return {type:'choice',options:(b.opts||[]).map(x=>({text:x.text,goto:x.goto||null}))};
    if(b.t==='ev')return {type:'event',command:b.text};
    return {type:'note',text:b.text}})}})};
@@ -544,64 +603,92 @@ function buildText(){
   s.blocks.forEach(b=>{
    if(b.t==='head')L.push('',`[${b.text}]`);
    else if(b.t==='act')L.push(b.text);
-   else if(b.t==='dlg')L.push(`${(charById(b.who)?.name||'???')}${b.mood?` (${b.mood})`:''}: ${b.text}`);
-   else if(b.t==='ch'){L.push('בחירה:');(b.opts||[]).forEach((x,j)=>{const g=x.goto==='END'?'סוף המשחק':x.goto&&S.scenes[x.goto]?'סצנה '+(o.indexOf(x.goto)+1)+' – '+S.scenes[x.goto].title:'המשך';L.push(`  ${j+1}. ${x.text}  ← ${g}`)})}
+   else if(b.t==='dlg')L.push(`${b.rnd?'(אחת מ:) ':''}${(charById(b.who)?.name||'???')}${b.mood?` (${b.mood})`:''}: ${b.text}`);
+   else if(b.t==='ch'){L.push('בחירה:');(b.opts||[]).forEach((x,j)=>{const g=x.goto==='END'?'סוף':x.goto&&S.scenes[x.goto]?'סצנה '+(o.indexOf(x.goto)+1)+' – '+S.scenes[x.goto].title:'המשך';L.push(`  ${j+1}. ${x.text}  ← ${g}`)})}
    else if(b.t==='ev')L.push(`<<${b.text}>>`);
    else L.push(`// ${b.text}`);
   });L.push('','')});
  return L.join('\n');
 }
 function exportSheet(){
- let mode='text';
- const box=openSheet(`<h2>ייצוא התסריט</h2><div class="seg"><button data-md="text" aria-pressed="true">טקסט לקריאה</button><button data-md="json" aria-pressed="false">JSON למשחק</button></div><p class="muted" id="exd"></p><pre class="out" id="exo"></pre><div class="row" style="margin-top:12px"><button class="btn" id="cp">העתקה</button>${dl?'<button class="btn2" id="dlb">הורדת קובץ</button>':''}<button class="btn2" id="xc">סגירה</button></div><p class="muted" id="exm"></p>`);
- const txt=()=>mode==='json'?JSON.stringify(buildJSON(),null,2):buildText();
- const show=()=>{const t=txt();box.querySelector('#exo').textContent=t;box.querySelector('#exo').className='out'+(mode==='text'?' rtl':'');
-  box.querySelector('#exd').textContent=mode==='json'?'מבנה מסודר שקוד המשחק יכול לקרוא: דמויות, סצנות, ושורות מסוג heading / action / dialogue / choice / event / note. אפשר לייבא אותו בחזרה לכאן.':'גרסה נקייה לקריאה, לשליחה לחברי הצוות או להדפסה.';
+ let mode='dlg';
+ const fname=()=>(S.p.file||'').trim()||'script';
+ const box=openSheet(`<h2>ייצוא התסריט</h2><div class="seg"><button data-md="dlg">קובץ למשחק</button><button data-md="text">טקסט לקריאה</button><button data-md="json">גיבוי JSON</button></div><p class="muted" id="exd"></p><div id="fnw"><label class="muted" for="fn">שם הקובץ</label><div class="row" style="flex-wrap:nowrap;margin:4px 0 10px"><input class="fld cue" id="fn" value="${esc(fname())}" autocapitalize="off" spellcheck="false" style="flex:1"><span class="cue muted" id="ext"></span></div></div><pre class="out" id="exo"></pre><div class="row" style="margin-top:12px"><button class="btn" id="cp">העתקה</button>${dl?'<button class="btn2" id="dlb">הורדת קובץ</button>':''}<button class="btn2" id="xc">סגירה</button></div><p class="muted" id="exm"></p>`);
+ const ext=()=>mode==='json'?'.json':mode==='dlg'?'.dialogue':'.txt';
+ const txt=()=>mode==='json'?JSON.stringify(buildJSON(),null,2):mode==='dlg'?buildDialogue():buildText();
+ const DESC={dlg:'קובץ Dialogue Manager כמו בתיקייה game/levels: כל סצנה היא קיו (~), שורת דיאלוג היא "דמות: טקסט", בחירות הן "- …  => קיו", והוראות במה הן do. שמרו אותו בתיקיית השלב ופתחו בלשונית Dialogue כדי לבדוק.',text:'גרסה נקייה לקריאה, לשליחה לחברי הצוות.',json:'גיבוי מלא של התסריט, כולל צבעים ותיאורי דמויות. אפשר לייבא אותו בחזרה לכאן.'};
+ const show=()=>{const t=txt(),o=box.querySelector('#exo');o.textContent=t;o.className='out'+(mode==='text'?' rtl':'');
+  box.querySelector('#exd').textContent=DESC[mode];box.querySelector('#ext').textContent=ext();box.querySelector('#exm').textContent='';
   box.querySelectorAll('[data-md]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.md===mode))};
  box.querySelectorAll('[data-md]').forEach(b=>b.onclick=()=>{mode=b.dataset.md;show()});
- box.querySelector('#cp').onclick=async()=>{const m=box.querySelector('#exm');try{await navigator.clipboard.writeText(txt());m.textContent='הועתק.'}catch{const r=document.createRange();r.selectNodeContents(box.querySelector('#exo'));getSelection().removeAllRanges();getSelection().addRange(r);m.textContent='הטקסט מסומן — העתיקו ידנית.'}};
- const d=box.querySelector('#dlb');if(d)d.onclick=async()=>{const m=box.querySelector('#exm');const name=(S.p.title||'script').replace(/[\\/:*?"<>|]+/g,'_');
-  try{await dl.save({filename:name+(mode==='json'?'.json':'.txt'),data:txt()});m.textContent='הקובץ נשמר.'}catch{m.textContent='ההורדה לא הושלמה. אפשר להשתמש בהעתקה.'}};
+ box.querySelector('#fn').oninput=e=>{S.p.file=e.target.value.replace(/[\\/:*?"<>|]+/g,'_');saveProject()};
+ box.querySelector('#cp').onclick=async()=>{const m=box.querySelector('#exm');try{await navigator.clipboard.writeText(txt());m.textContent='הועתק.'}catch{const r=document.createRange();r.selectNodeContents(box.querySelector('#exo'));getSelection().removeAllRanges();getSelection().addRange(r);m.textContent='הטקסט מסומן. העתיקו ידנית.'}};
+ const d=box.querySelector('#dlb');if(d)d.onclick=async()=>{const m=box.querySelector('#exm');
+  try{await dl.save({filename:fname()+ext(),data:txt()});m.textContent='הקובץ נשמר.'}catch{m.textContent='ההורדה לא הושלמה. אפשר להשתמש בהעתקה.'}};
  box.querySelector('#xc').onclick=closeSheet;show();
 }
 function importSheet(){
- const box=openSheet(`<h2>ייבוא תסריט</h2><p class="muted">בחרו קובץ JSON שיוצא מכאן, או הדביקו את התוכן שלו.</p><input type="file" id="if" accept=".json,application/json" class="fld"><textarea class="fld" id="it" rows="6" style="margin-top:10px;direction:ltr" placeholder='{"format":"bar-kochba-script/1", …}'></textarea><div class="row" style="margin-top:12px"><button class="btn" id="ig">ייבוא</button><button class="btn2" id="ic">ביטול</button></div><p class="muted" id="im"></p>`);
+ const box=openSheet(`<h2>ייבוא תסריט</h2><p class="muted">בחרו קובץ גיבוי JSON שיוצא מכאן, או הדביקו את התוכן שלו.</p><input type="file" id="if" accept=".json,application/json" class="fld"><textarea class="fld" id="it" rows="6" style="margin-top:10px;direction:ltr" placeholder='{"format":"bar-kochba-script/1", …}'></textarea><div class="row" style="margin-top:12px"><button class="btn" id="ig">ייבוא</button><button class="btn2" id="ic">ביטול</button></div><p class="muted" id="im"></p>`);
  box.querySelector('#if').onchange=async e=>{const f=e.target.files[0];if(f)box.querySelector('#it').value=await f.text()};
  box.querySelector('#ic').onclick=closeSheet;
- box.querySelector('#ig').onclick=()=>{try{const d=JSON.parse(box.querySelector('#it').value);if(!Array.isArray(d.scenes))throw 0;closeSheet();importData(d)}catch{box.querySelector('#im').textContent='הקובץ לא נקרא — ודאו שזה JSON שיוצא מחדר הכתיבה.'}};
+ box.querySelector('#ig').onclick=()=>{try{const d=JSON.parse(box.querySelector('#it').value);if(!Array.isArray(d.scenes))throw 0;closeSheet();importData(d)}catch{box.querySelector('#im').textContent='הקובץ לא נקרא. ודאו שזה גיבוי JSON שיוצא מחדר הכתיבה.'}};
 }
 function importData(d,isSample){
  const cmap={},smap={};
- const cs=(Array.isArray(d.characters)?d.characters:[]).map((c,i)=>{const id=rid();cmap[c.id]=id;return {id,name:String(c.name||''),color:COLORS.includes(c.color)?c.color:okColor(c.color),notes:String(c.notes||'')}});
+ const cs=(Array.isArray(d.characters)?d.characters:[]).map(c=>{const id=rid();cmap[c.id]=id;return {id,name:String(c.name||''),color:okColor(c.color),notes:String(c.notes||'')}});
  d.scenes.forEach(s=>smap[s.id]=rid());
  const str=v=>String(v??'');
- const scenes=d.scenes.map(s=>({id:smap[s.id],title:str(s.title),updated:Date.now(),blocks:(Array.isArray(s.lines)?s.lines:[]).map(l=>{
+ const scenes=d.scenes.map((s,k)=>({id:smap[s.id],title:str(s.title),cue:CUE_RE.test(s.cue||'')?s.cue:'scene_'+(k+1),updated:Date.now(),blocks:(Array.isArray(s.lines)?s.lines:[]).map(l=>{
   const id=rid();
   if(l.type==='heading')return {id,t:'head',text:str(l.text)};
-  if(l.type==='dialogue')return {id,t:'dlg',who:cmap[l.speaker]||'',mood:str(l.mood),text:str(l.text)};
+  if(l.type==='dialogue')return {id,t:'dlg',who:cmap[l.speaker]||'',mood:str(l.mood),rnd:!!l.random,text:str(l.text)};
   if(l.type==='choice')return {id,t:'ch',opts:(Array.isArray(l.options)?l.options:[]).map(o=>({text:str(o.text),goto:o.goto==='END'?'END':smap[o.goto]||''}))};
   if(l.type==='event')return {id,t:'ev',text:str(l.command??l.text)};
   if(l.type==='note')return {id,t:'note',text:str(l.text)};
   return {id,t:'act',text:str(l.text)}})}));
- const p={id:rid(),title:str(d.title)||'תסריט מיובא',created:Date.now(),updated:Date.now(),chars:cs,order:scenes.map(s=>s.id)};
+ const p={id:rid(),title:str(d.title)||'תסריט מיובא',created:Date.now(),updated:Date.now(),chars:cs,order:scenes.map(s=>s.id),file:str(d.file)};
  if(isSample)p.sample=true;
  S.projects.push(p);queue('p:'+p.id,()=>store.putProject(p));
  scenes.forEach(s=>queue('s:'+s.id,()=>store.putScene(p.id,s)));
  S.p=p;S.scenes={};scenes.forEach(s=>S.scenes[s.id]=s);openProject(p.id);
 }
-const SAMPLE={format:'bar-kochba-script/1',title:'דוגמה — לילה בביתר',
- characters:[{id:'bk',name:'שמעון בר כוכבא',color:'#b03a2e',notes:'מנהיג המרד. קצר, חד, לא סובל היסוס.'},{id:'ak',name:'רבי עקיבא',color:'#1f6fb2',notes:'זקן, חם, מדבר במשלים.'},{id:'el',name:'אלעזר',color:'#a8701a',notes:'צופה צעיר — הדמות של השחקן.'}],
- scenes:[{id:'s1',title:'החומה',lines:[
-  {type:'heading',text:'חומת ביתר — לילה'},
-  {type:'action',text:'רוח קרה. מדורות רומיות מנצנצות בעמק. אלעזר עומד על החומה, חנית ביד.'},
-  {type:'event',command:'music: night_wind'},
-  {type:'dialogue',speaker:'bk',mood:'בשקט',text:'כמה מדורות ספרת הלילה, אלעזר?'},
-  {type:'dialogue',speaker:'el',mood:'',text:'יותר מאתמול. הם מתקרבים.'},
-  {type:'dialogue',speaker:'bk',mood:'',text:'אז הלילה אנחנו לא מחכים להם.'},
-  {type:'note',text:'כאן צריך אנימציה של המצלמה יורדת לעמק.'},
-  {type:'choice',options:[{text:'"אני מוכן. תן לי להוביל את הפשיטה."',goto:'s2'},{text:'"כדאי קודם לשאול את רבי עקיבא."',goto:'s3'}]}]},
- {id:'s2',title:'הפשיטה',lines:[{type:'heading',text:'העמק — לפני עלות השחר'},{type:'action',text:'אלעזר ושלושה לוחמים זוחלים בין הסלעים.'},{type:'event',command:'start_level: raid_01'}]},
- {id:'s3',title:'בית המדרש',lines:[{type:'heading',text:'בית המדרש — לאור נר'},{type:'dialogue',speaker:'ak',mood:'מחייך',text:'שאלת לפני שקפצת. זה כבר חצי ניצחון.'},{type:'choice',options:[{text:'לחזור לחומה',goto:'s2'},{text:'להישאר וללמוד',goto:'END'}]}]}]};
+const D=(speaker,text,mood='',random=false)=>({type:'dialogue',speaker,text,mood,random});
+const SAMPLE={format:'bar-kochba-script/1',title:'דוגמה: האסיפה במערה',file:'sample_cave_meeting',
+ characters:[{id:'nar',name:'הקריין',color:'#5d4037',notes:'יבש, אירוני, תמיד צודק בדיעבד.'},{id:'bk',name:'בר כוכבא',color:'#b03a2e',notes:'מנהיג המרד. קצר, חד, פותר הכול בברך.'},{id:'ak',name:'רבי עקיבא',color:'#1f6fb2',notes:'מדבר בפסוקים, ואז מתקן את עצמו.'},{id:'gi',name:'יהושע בן גלגולה',color:'#a8701a',notes:'מעשי. רעב תמיד.'},{id:'mo',name:'מוטי',color:'#2f7d52',notes:'תשע אצבעות, אפס סבלנות.'},{id:'tx',name:'גובה המסים',color:'#7b3fa0',notes:'רומאי. חושב שהוא מצחיק.'}],
+ scenes:[
+ {id:'s1',cue:'sample_cave_meeting',title:'האסיפה במערה',lines:[
+  {type:'heading',text:'מערה בהרי יהודה, לילה'},
+  {type:'event',command:'letterbox(true)'},
+  {type:'event',command:'camera_to("ShotTable", 1.4)'},
+  D('nar','ארבעה גיבורים, שולחן אחד, ומפה שמישהו צייר על פיתה.'),
+  D('bk','המטרה: הרודיון. נכנסים, תופסים, יוצאים.'),
+  D('ak','כתוב: "אל תתייאש מן הפורענות". כתוב גם: "אל תאכל את המפה".','מהורהר'),
+  D('mo','מישהו אכל את המפה?'),
+  D('gi','רק את החלק עם הרומאים. הם היו מלוחים.'),
+  {type:'note',text:'לבדוק אם יש אנימציית לעיסה. אם לא, anim hit עובד.'},
+  {type:'event',command:'anim("Gilgula", "hit")'},
+  D('bk','אז ככה. איך נכנסים?'),
+  {type:'choice',options:[{text:'דרך השער הראשי',goto:'s2'},{text:'זוחלים במנהרה',goto:'s3'}]}]},
+ {id:'s2',cue:'sample_front_gate',title:'השער הראשי',lines:[
+  {type:'event',command:'camera_to("ShotGate", 1.2)'},
+  {type:'event',command:'do! move("TaxCollector", "MarkGate", 1.5)'},
+  D('tx','עצרו! מס כניסה. שלושה דינרים לראש.'),
+  D('bk','הנה התשלום.'),
+  {type:'event',command:'anim("BarKokhba", "slap")'},
+  D('nar','הוא שילם בברך.','',true),
+  D('nar','עודף הוא לא קיבל.','',true),
+  D('nar','הקבלה בדרך. באיטיות. מהרצפה.','',true),
+  {type:'event',command:'camera_back(1.0)'},
+  {type:'event',command:'letterbox(false)'},
+  {type:'event',command:'narrate("w1_tutorial_combat")'}]},
+ {id:'s3',cue:'sample_tunnel',title:'המנהרה',lines:[
+  {type:'event',command:'fade_out(0.5)'},
+  {type:'event',command:'teleport_players("MarkTunnel")'},
+  {type:'event',command:'fade_in(0.5)'},
+  D('nar','מנהרה צרה. רבי עקיבא נכנס ראשון. הבטן שלו נכנסה אחרונה.'),
+  D('ak','אני תקוע. זה משל. ...לא, אני באמת תקוע.'),
+  D('mo','דוחפים עם {grab}?'),
+  {type:'choice',options:[{text:'לדחוף את רבי עקיבא',goto:'END'},{text:'לחזור לשער',goto:'s2'}]}]}]};
 
 /* ---------- boot ---------- */
 async function connect(){
